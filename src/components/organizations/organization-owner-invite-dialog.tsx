@@ -48,10 +48,9 @@ export function OrganizationOwnerInviteDialog({
     if (errors.displayName || errors.email || roleError) {
       setFields({ ...errors, role: roleError });
       toast.error("Review the highlighted fields.");
-      const field =
-        errors.displayName ? "name" : errors.email ? "email" : "role";
+      const key = errors.displayName ? "name" : errors.email ? "email" : "role";
       requestAnimationFrame(() =>
-        document.getElementById(`${id}-${field}`)?.focus(),
+        document.getElementById(`${id}-${key}`)?.focus(),
       );
       return;
     }

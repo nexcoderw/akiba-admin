@@ -4,7 +4,10 @@ import {
   invitationRequest,
   type InvitationCommand,
 } from "../organizations/owner-invitations";
-import { suspensionRequest } from "../organizations/lifecycle";
+import {
+  lifecycleRequest,
+  type LifecycleAction,
+} from "../organizations/lifecycle";
 import { AUTH_PATHS, ENROLLMENT_PATHS, type AuthOperation } from "./contracts";
 import { approvedSetCookies, authConfig, platformCookies } from "./policy";
 import {
@@ -122,13 +125,17 @@ export async function backendUpdateOrganizationRequest(
 }
 
 /** The API accepts only expectedUpdatedAt for this lifecycle operation. */
-export async function backendSuspendOrganizationRequest(
+export async function backendOrganizationLifecycleRequest(
+  action: LifecycleAction,
   cookie: string,
   id: string,
   expectedUpdatedAt: string,
   csrf: string,
 ) {
-  const request = suspensionRequest({ id, updatedAt: expectedUpdatedAt });
+  const request = lifecycleRequest(action, {
+    id,
+    updatedAt: expectedUpdatedAt,
+  });
   return requestBackend(
     request.path,
     cookie,

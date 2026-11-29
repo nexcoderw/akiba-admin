@@ -181,13 +181,17 @@ async function requestBackend(
   if (body !== undefined) headers.set("Content-Type", "application/json");
   if (ifMatch) headers.set("If-Match", ifMatch);
   if (csrf) headers.set("x-platform-csrf-token", csrf);
+  const timeoutMilliseconds =
+    process.env.NODE_ENV === "development" && path === AUTH_PATHS.login
+      ? 120_000
+      : 25_000;
   const response = await fetch(config.apiOrigin + path, {
     method,
     headers,
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(timeoutMilliseconds),
   });
   const setCookies = approvedSetCookies(
     response.headers.getSetCookie(),

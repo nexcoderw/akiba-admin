@@ -72,6 +72,11 @@ export async function authRequest(
     headers.set("x-platform-csrf-token", csrf);
   }
   let response: Response;
+  const timeout = AbortSignal.timeout(
+    process.env.NODE_ENV === "development" && operation === "login"
+      ? 125_000
+      : 30_000,
+  );
   try {
     response = await fetch(paths[operation], {
       method: operation === "session" ? "GET" : "POST",
@@ -80,9 +85,7 @@ export async function authRequest(
       redirect: "error",
       headers,
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      signal: signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(30000)])
-        : AbortSignal.timeout(30000),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
   } catch {
     if (signal?.aborted) throw new DOMException("Aborted", "AbortError");

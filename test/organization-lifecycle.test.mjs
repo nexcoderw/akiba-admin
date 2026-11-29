@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  changeOrganizationLifecycle,
   lifecycleAvailability,
+  lifecycleRequest,
   suspendOrganization,
   suspensionRequest,
   ORGANIZATIONS_ACTIVATE,
@@ -63,9 +65,17 @@ test("only active organizations with suspension permission offer suspension", ()
       false,
     );
   }
-  assert.match(
-    lifecycleAvailability("PENDING", [ORGANIZATIONS_ACTIVATE]).unavailable,
-    /unavailable/,
+  assert.equal(
+    lifecycleAvailability("PENDING", [ORGANIZATIONS_ACTIVATE]).canActivate,
+    true,
+  );
+  assert.equal(
+    lifecycleAvailability("PENDING", [ORGANIZATIONS_READ]).canActivate,
+    false,
+  );
+  assert.equal(
+    lifecycleAvailability("SUSPENDED", [ORGANIZATIONS_ACTIVATE]).canActivate,
+    false,
   );
   assert.match(
     lifecycleAvailability("SUSPENDED", [ORGANIZATIONS_ACTIVATE]).unavailable,
@@ -75,6 +85,37 @@ test("only active organizations with suspension permission offer suspension", ()
     lifecycleAvailability("ARCHIVED", [ORGANIZATIONS_ACTIVATE]).unavailable,
     null,
   );
+});
+
+test("activation checks the pending organization and validates the result", async () => {
+  const current = { ...row, status: "PENDING", activatedAt: null };
+  const activated = {
+    ...row,
+    activatedAt: suspended.updatedAt,
+    updatedAt: suspended.updatedAt,
+  };
+  const writes = [];
+  const { services } = setup({
+    session: async () => ({
+      kind: "authenticated",
+      session: { permissions: [ORGANIZATIONS_READ, ORGANIZATIONS_ACTIVATE] },
+    }),
+    read: async () => ({ status: 200, body: current }),
+    write: async (...args) => {
+      writes.push(args);
+      return { status: 200, body: activated };
+    },
+  });
+  assert.deepEqual(lifecycleRequest("activation", target), {
+    path: `/api/v1/platform/organizations/${row.id}/activation`,
+    method: "POST",
+    body: { expectedUpdatedAt: row.updatedAt },
+  });
+  assert.deepEqual(
+    await changeOrganizationLifecycle("activation", target, services),
+    { kind: "success", organization: activated },
+  );
+  assert.deepEqual(writes, [[row.id, row.updatedAt]]);
 });
 
 test("suspension uses the actual POST path and exact timestamp-only DTO", () => {

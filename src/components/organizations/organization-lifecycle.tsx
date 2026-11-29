@@ -6,7 +6,10 @@ import { Button } from "@/components/shared/button";
 import { Dialog } from "@/components/shared/dialog";
 import { Icon } from "@/components/shared/icon";
 import { useToast } from "@/components/shared/toast";
-import { suspendOrganizationAction } from "@/lib/organizations/lifecycle-actions";
+import {
+  activateOrganizationAction,
+  suspendOrganizationAction,
+} from "@/lib/organizations/lifecycle-actions";
 import { lifecycleAvailability } from "@/lib/organizations/lifecycle";
 import type { Organization } from "@/lib/organizations/contracts";
 import styles from "./organization-lifecycle.module.css";
@@ -28,9 +31,19 @@ export function OrganizationLifecycle({
   const toast = useToast();
   const locked = useRef(false);
   const [pending, startTransition] = useTransition();
-  const [trigger, setTrigger] = useState<HTMLElement | null>(null);
+  const [trigger, setTrigger] = useState<{
+    element: HTMLElement;
+    activating: boolean;
+    updatedAt: string;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const availability = lifecycleAvailability(organization.status, permissions);
+  const activating = trigger?.activating ?? availability.canActivate;
+  const actionLabel = activating
+    ? "Activate organization"
+    : "Suspend organization";
+  const actionVariant = activating ? "primary" : "danger";
+  const actionIcon = <Icon name={activating ? "check" : "lock"} />;
 
   function close() {
     if (locked.current) return;
@@ -47,20 +60,27 @@ export function OrganizationLifecycle({
   }
 
   function confirm() {
-    if (locked.current || error) return;
+    if (!trigger || locked.current || error) return;
     locked.current = true;
     startTransition(async () => {
       try {
-        const result = await suspendOrganizationAction({
+        const action = trigger.activating
+          ? activateOrganizationAction
+          : suspendOrganizationAction;
+        const result = await action({
           id: organization.id,
-          updatedAt: organization.updatedAt,
+          updatedAt: trigger.updatedAt,
         });
         if (result.kind === "unauthenticated") {
           router.replace("/login?expired=1&next=%2Forganizations");
           return;
         }
         if (result.kind === "success") {
-          toast.success("Organization suspended successfully.");
+          toast.success(
+            trigger.activating
+              ? "Organization activated."
+              : "Organization suspended successfully.",
+          );
           refresh();
         } else {
           setError(result.problem.message);
@@ -82,33 +102,39 @@ export function OrganizationLifecycle({
       {availability.unavailable && (
         <p className={styles.note}>{availability.unavailable}</p>
       )}
-      {availability.canSuspend && (
+      {(availability.canActivate || availability.canSuspend) && (
         <Button
-          variant="danger"
-          icon={<Icon name="lock" />}
+          variant={actionVariant}
+          icon={actionIcon}
           disabled={pending || disabled}
           onClick={(event) => {
             setError(null);
-            setTrigger(event.currentTarget);
+            setTrigger({
+              element: event.currentTarget,
+              activating: availability.canActivate,
+              updatedAt: organization.updatedAt,
+            });
             onInteractionChange?.(true);
           }}
         >
-          Suspend organization
+          {actionLabel}
         </Button>
       )}
       {trigger && (
         <Dialog
-          title={`Suspend ${organization.name}?`}
-          description="Suspending this organization prevents ordinary organization access. Reactivation is currently unavailable while onboarding readiness checks are incomplete."
-          returnFocus={trigger}
+          title={`${activating ? "Activate" : "Suspend"} ${organization.name}?`}
+          description={
+            activating
+              ? "Activation allows the verified owner to sign in with their password and email code."
+              : "Suspending this organization prevents ordinary organization access. Reactivation is currently unavailable."
+          }
+          returnFocus={trigger.element}
           dismissible={!pending}
           onClose={close}
           size="small"
         >
           <div className={styles.confirmation}>
-            <p>
-              Review this change carefully. Organization data will be retained.
-            </p>
+            {!activating && <p>Organization data will be retained.</p>}
             {error && (
               <p className={styles.error} role="alert">
                 {error}
@@ -126,13 +152,17 @@ export function OrganizationLifecycle({
               </Button>
               {!error && (
                 <Button
-                  variant="danger"
-                  icon={<Icon name="lock" />}
+                  variant={actionVariant}
+                  icon={actionIcon}
                   pending={pending}
-                  loadingLabel="Suspending organization…"
+                  loadingLabel={
+                    activating
+                      ? "Activating organization…"
+                      : "Suspending organization…"
+                  }
                   onClick={confirm}
                 >
-                  Suspend organization
+                  {actionLabel}
                 </Button>
               )}
             </div>

@@ -225,6 +225,10 @@ export function OrganizationOwnerInvitations({
     startTransition(() => read());
   }
 
+  function toggleInvitation(cardId: string) {
+    setExpandedId((currentId) => (currentId === cardId ? null : cardId));
+  }
+
   function open(next: Modal) {
     if (
       pending ||
@@ -457,11 +461,7 @@ export function OrganizationOwnerInvitations({
                     checkedAt={checkedAt}
                     disabled={actionsDisabled}
                     expanded={expandedId === invitation.id}
-                    onToggle={() =>
-                      setExpandedId((current) =>
-                        current === invitation.id ? null : invitation.id,
-                      )
-                    }
+                    onToggle={() => toggleInvitation(invitation.id)}
                     onDelivery={
                       availability.delivery
                         ? (trigger) =>
@@ -490,8 +490,8 @@ export function OrganizationOwnerInvitations({
             })}
           </ul>
           <p className={styles.fine}>
-            Dates use Kigali time. Email delivery may be unavailable. Resend
-            and reissue are not supported; failed or uncertain delivery needs
+            Dates use Kigali time. Email delivery may be unavailable. Resend and
+            reissue are not supported; failed or uncertain delivery needs
             operator review. Accepted invitations do not prove owner MFA or
             organization readiness.
           </p>

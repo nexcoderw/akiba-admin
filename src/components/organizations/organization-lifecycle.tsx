@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/shared/button";
 import { Dialog } from "@/components/shared/dialog";
@@ -20,12 +20,16 @@ export function OrganizationLifecycle({
   onRefresh,
   onInteractionChange,
   disabled = false,
+  inFooter = false,
+  children,
 }: {
   organization: Organization;
   disabled?: boolean;
   permissions: string[];
   onRefresh?: () => void;
   onInteractionChange?: (open: boolean) => void;
+  inFooter?: boolean;
+  children?: ReactNode;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -102,23 +106,29 @@ export function OrganizationLifecycle({
       {availability.unavailable && (
         <p className={styles.note}>{availability.unavailable}</p>
       )}
-      {(availability.canActivate || availability.canSuspend) && (
-        <Button
-          variant={actionVariant}
-          icon={actionIcon}
-          disabled={pending || disabled}
-          onClick={(event) => {
-            setError(null);
-            setTrigger({
-              element: event.currentTarget,
-              activating: availability.canActivate,
-              updatedAt: organization.updatedAt,
-            });
-            onInteractionChange?.(true);
-          }}
-        >
-          {actionLabel}
-        </Button>
+      {(availability.canActivate || availability.canSuspend || children) && (
+        <div className={inFooter ? styles.footerActions : styles.trigger}>
+          {(availability.canActivate || availability.canSuspend) && (
+            <Button
+              size={inFooter ? "sm" : "md"}
+              variant={actionVariant}
+              icon={actionIcon}
+              disabled={pending || disabled}
+              onClick={(event) => {
+                setError(null);
+                setTrigger({
+                  element: event.currentTarget,
+                  activating: availability.canActivate,
+                  updatedAt: organization.updatedAt,
+                });
+                onInteractionChange?.(true);
+              }}
+            >
+              {actionLabel}
+            </Button>
+          )}
+          {children}
+        </div>
       )}
       {trigger && (
         <Dialog

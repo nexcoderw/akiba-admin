@@ -13,7 +13,6 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/shared/button";
 import { Dialog } from "@/components/shared/dialog";
 import { Icon } from "@/components/shared/icon";
-import { EmptyState } from "@/components/shared/empty-state";
 import { StatePanel } from "@/components/shared/state-panel";
 import { useToast } from "@/components/shared/toast";
 import { ownerInvitationAction } from "@/lib/organizations/owner-invitation-actions";
@@ -37,7 +36,27 @@ type Modal =
       kind: "revoke" | "delivery";
       invitation: OwnerInvitation;
       trigger: HTMLElement;
+      cursor?: string;
     };
+
+type LoadedPage = InvitationPage & { cursor?: string };
+type ReadMode = "reset" | "append" | "update";
+const MAX_LOADED_PAGES = 20;
+
+function mergePages(
+  pages: LoadedPage[],
+  loaded: LoadedPage,
+  mode: ReadMode,
+): LoadedPage[] {
+  if (mode === "append") return [...pages, loaded];
+  if (mode === "reset") return [loaded];
+  const index = pages.findIndex(({ cursor }) => cursor === loaded.cursor);
+  const previous = pages[index];
+  if (!previous) return [loaded];
+  const tail =
+    previous.nextCursor === loaded.nextCursor ? pages.slice(index + 1) : [];
+  return [...pages.slice(0, index), loaded, ...tail];
+}
 
 export function OrganizationOwnerInvitations({
   organization,
@@ -58,22 +77,39 @@ export function OrganizationOwnerInvitations({
   const id = useId();
   const sequence = useRef(0);
   const locked = useRef(false);
+  const continuing = useRef(false);
+  const continuation = useRef<HTMLDivElement>(null);
   const [pending, startTransition] = useTransition();
+  const [loadingMore, startLoadingMore] = useTransition();
   const [data, setData] = useState<{
     organizationId: string;
-    page: InvitationPage | null;
+    pages: LoadedPage[];
     error?: string;
   } | null>(null);
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
-  const [history, setHistory] = useState<(string | undefined)[]>([undefined]);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [modal, setModal] = useState<Modal | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshRequired, setRefreshRequired] = useState(false);
   const canRead = permissions.includes(OWNER_PERMISSIONS.read);
   const eligible =
     organization.status === "PENDING" || organization.status === "ACTIVE";
-  const page = data?.organizationId === organization.id ? data.page : null;
-  const cursor = history.at(-1);
+  const view = data?.organizationId === organization.id ? data : null;
+  const pages = view?.pages ?? [];
+  const nextCursor = pages.at(-1)?.nextCursor;
+  const hasMore =
+    !!nextCursor &&
+    pages.length < MAX_LOADED_PAGES &&
+    !pages.some(({ cursor }) => cursor === nextCursor);
+  const seen = new Set<string>();
+  const rows = pages.flatMap(({ items, cursor }) =>
+    items.flatMap((invitation) => {
+      if (seen.has(invitation.id)) return [];
+      seen.add(invitation.id);
+      return [{ invitation, cursor }];
+    }),
+  );
 
   useEffect(() => {
     return () => {
@@ -81,22 +117,50 @@ export function OrganizationOwnerInvitations({
     };
   }, [canRead, onInteractionChange]);
 
+  useEffect(() => {
+    if (loadingMore || !continuing.current) return;
+    continuing.current = false;
+    if (document.activeElement !== document.body) return;
+    const target = continuation.current;
+    (target?.querySelector("button") ?? target)?.focus();
+  }, [loadingMore]);
+
   const applyRead = useCallback(
-    (result: OwnerInvitationResult) => {
+    (
+      result: OwnerInvitationResult,
+      cursor?: string,
+      mode: ReadMode = "reset",
+    ) => {
       if (result.kind === "unauthenticated") {
         router.replace("/login?expired=1&next=%2Forganizations");
       } else if (result.kind === "page") {
-        setData({ organizationId: organization.id, page: result.page });
+        const loaded = { ...result.page, cursor };
+        setData((current) => ({
+          organizationId: organization.id,
+          pages: mergePages(
+            current?.organizationId === organization.id ? current.pages : [],
+            loaded,
+            mode,
+          ),
+        }));
         setCheckedAt(Date.now());
       } else {
-        setData({
-          organizationId: organization.id,
-          page: null,
-          error:
-            result.kind === "error"
-              ? result.problem.message
-              : "We couldn't load invitation information.",
-        });
+        const message =
+          result.kind === "error"
+            ? result.problem.message
+            : "We couldn't load invitation information.";
+        if (
+          mode === "append" &&
+          (result.kind !== "error" || result.problem.status !== 403)
+        ) {
+          setLoadError(message);
+        } else {
+          setData({
+            organizationId: organization.id,
+            pages: [],
+            error: message,
+          });
+        }
       }
     },
     [organization.id, router],
@@ -116,7 +180,7 @@ export function OrganizationOwnerInvitations({
         if (sequence.current === request)
           setData({
             organizationId: organization.id,
-            page: null,
+            pages: [],
             error:
               "We couldn't load invitations. Check your connection and refresh.",
           });
@@ -127,38 +191,53 @@ export function OrganizationOwnerInvitations({
     };
   }, [organization.id, canRead, applyRead, startTransition]);
 
-  async function read(nextHistory: (string | undefined)[]) {
+  async function read(cursor?: string, mode: ReadMode = "reset") {
     const request = ++sequence.current;
+    setLoadError(null);
     try {
       const result = await ownerInvitationAction({
         operation: "list",
         organizationId: organization.id,
-        cursor: nextHistory.at(-1),
+        cursor,
       });
       if (sequence.current !== request) return;
-      applyRead(result);
+      applyRead(result, cursor, mode);
       if (result.kind === "page") {
-        setHistory(nextHistory);
+        if (mode === "reset") setExpandedId(null);
         setRefreshRequired(false);
       }
     } catch {
-      if (sequence.current === request)
+      if (sequence.current !== request) return;
+      const message =
+        "We couldn't load invitations. Check your connection and try again.";
+      if (mode === "append") setLoadError(message);
+      else
         setData({
           organizationId: organization.id,
-          page: null,
-          error:
-            "We couldn't load invitations. Check your connection and refresh.",
+          pages: [],
+          error: message,
         });
     }
   }
 
   function refresh() {
-    if (locked.current) return;
-    startTransition(() => read([undefined]));
+    if (locked.current || loadingMore) return;
+    startTransition(() => read());
+  }
+
+  function toggleInvitation(cardId: string) {
+    setExpandedId((currentId) => (currentId === cardId ? null : cardId));
   }
 
   function open(next: Modal) {
-    if (pending || locked.current || disabled || refreshRequired || !page)
+    if (
+      pending ||
+      loadingMore ||
+      locked.current ||
+      disabled ||
+      refreshRequired ||
+      !pages.length
+    )
       return;
     setModal(next);
     setError(null);
@@ -208,9 +287,10 @@ export function OrganizationOwnerInvitations({
       } else throw new Error("Unexpected invitation outcome.");
       setModal(null);
       onInteractionChange?.(false);
-      const update = read(
-        command.operation === "create" ? [undefined] : history,
-      );
+      const update =
+        command.operation === "revoke" || command.operation === "delivery"
+          ? read(command.cursor, "update")
+          : read();
       const readSequence = sequence.current;
       await update;
       if (sequence.current !== readSequence) return;
@@ -236,7 +316,7 @@ export function OrganizationOwnerInvitations({
       operation: modal.kind,
       organizationId: organization.id,
       invitationId: modal.invitation.id,
-      cursor,
+      cursor: modal.cursor,
     };
     startTransition(() => mutate(command));
   }
@@ -266,8 +346,23 @@ export function OrganizationOwnerInvitations({
       </p>
     );
   const canCreate =
-    page !== null &&
+    pages.length > 0 &&
     ownerInvitationAvailability(organization.status, permissions).create;
+  const actionsDisabled =
+    pending || loadingMore || disabled || refreshRequired || modal !== null;
+  const inviteButton = canCreate && (
+    <Button
+      size="sm"
+      icon={<Icon name="email" />}
+      aria-haspopup="dialog"
+      disabled={actionsDisabled}
+      onClick={(event) => {
+        open({ kind: "create", trigger: event.currentTarget });
+      }}
+    >
+      Invite initial owner
+    </Button>
+  );
   return (
     <section className={styles.section} aria-labelledby={`${id}-title`}>
       <header className={styles.header}>
@@ -299,23 +394,11 @@ export function OrganizationOwnerInvitations({
             aria-label="Refresh owner invitations"
             title="Refresh"
             pending={pending}
-            disabled={disabled || modal !== null}
-            loadingLabel=""
+            disabled={disabled || loadingMore || modal !== null}
+            loadingLabel="Refreshing owner invitations…"
             onClick={refresh}
           />
-          {canCreate && (
-            <Button
-              size="sm"
-              icon={<Icon name="email" />}
-              aria-haspopup="dialog"
-              disabled={disabled || refreshRequired || modal !== null}
-              onClick={(event) =>
-                open({ kind: "create", trigger: event.currentTarget })
-              }
-            >
-              Invite initial owner
-            </Button>
-          )}
+          {rows.length > 0 && inviteButton}
         </div>
       </header>
       {!eligible && (
@@ -327,125 +410,125 @@ export function OrganizationOwnerInvitations({
           </span>
         </p>
       )}
-      {(pending && modal === null) || data === null ? (
+      {view === null ? (
         <StatePanel
           kind="loading"
           layout="compact"
           headingLevel={3}
           title="Loading owner invitations…"
         />
-      ) : data.error ? (
+      ) : view.error ? (
         <p className={styles.error} role="alert">
           <Icon name="error" />
-          <span>{data.error}</span>
+          <span>{view.error}</span>
         </p>
-      ) : (
-        page && (
-          <>
-            {page.items.length > 0 && (
-              <p className={styles.count}>
-                {page.items.length === 1
-                  ? "1 invitation"
-                  : `${page.items.length} invitations`}{" "}
-                in this view
-              </p>
-            )}
-            {page.items.length === 0 ? (
-              <EmptyState
-                icon="email"
-                title="No owner invitations in this view"
-                description="Invitation records will appear here after they are created. This does not establish whether the organization has an active owner."
-              />
-            ) : (
-              <ul className={styles.list}>
-                {page.items.map((invitation, index) => {
-                  const availability = ownerInvitationAvailability(
-                    organization.status,
-                    permissions,
-                    invitation,
-                  );
-                  return (
-                    <li
-                      key={invitation.id}
-                      style={{ "--i": index } as CSSProperties}
-                    >
-                      <OrganizationOwnerInvitationCard
-                        invitation={invitation}
-                        checkedAt={checkedAt}
-                        disabled={disabled || refreshRequired || modal !== null}
-                        onDelivery={
-                          availability.delivery
-                            ? (trigger) =>
-                                open({ kind: "delivery", invitation, trigger })
-                            : undefined
-                        }
-                        onRevoke={
-                          availability.revoke
-                            ? (trigger) =>
-                                open({ kind: "revoke", invitation, trigger })
-                            : undefined
-                        }
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {history.length >= 20 && page.nextCursor && (
-              <p className={styles.note}>
-                Refresh to restart this bounded navigation history.
-              </p>
-            )}
-            <p className={styles.fine}>
-              Dates use Kigali time. Email delivery may be unavailable. Resend
-              and reissue are not supported; failed or uncertain delivery needs
-              operator review. Accepted invitations do not prove owner MFA or
-              organization readiness.
+      ) : rows.length === 0 ? (
+        <div className={styles.empty}>
+          <span className={styles.emptyIcon} aria-hidden="true">
+            <Icon name="email" size={26} />
+          </span>
+          <div>
+            <p className={styles.emptyTitle}>No owner invitations yet</p>
+            <p className={styles.note}>
+              {canCreate
+                ? "Invite the person who will set up this workspace."
+                : "Owner invitations will appear here when they are created."}
             </p>
-            <nav
-              className={styles.pagination}
-              aria-label="Owner invitation pages"
-            >
-              <p className={styles.page} aria-live="polite">
-                Page <strong key={history.length}>{history.length}</strong>
-              </p>
-              <div className={styles.pager}>
+          </div>
+          {inviteButton}
+        </div>
+      ) : (
+        <>
+          <p className={styles.count} role="status">
+            {rows.length === 1
+              ? "1 invitation shown"
+              : `${rows.length} invitations shown`}
+          </p>
+          <ul className={styles.list} aria-busy={loadingMore}>
+            {rows.map(({ invitation, cursor }, index) => {
+              const availability = ownerInvitationAvailability(
+                organization.status,
+                permissions,
+                invitation,
+              );
+              return (
+                <li
+                  key={invitation.id}
+                  style={{ "--i": Math.min(index, 5) } as CSSProperties}
+                >
+                  <OrganizationOwnerInvitationCard
+                    invitation={invitation}
+                    checkedAt={checkedAt}
+                    disabled={actionsDisabled}
+                    expanded={expandedId === invitation.id}
+                    onToggle={() => toggleInvitation(invitation.id)}
+                    onDelivery={
+                      availability.delivery
+                        ? (trigger) =>
+                            open({
+                              kind: "delivery",
+                              invitation,
+                              trigger,
+                              cursor,
+                            })
+                        : undefined
+                    }
+                    onRevoke={
+                      availability.revoke
+                        ? (trigger) =>
+                            open({
+                              kind: "revoke",
+                              invitation,
+                              trigger,
+                              cursor,
+                            })
+                        : undefined
+                    }
+                  />
+                </li>
+              );
+            })}
+          </ul>
+          <p className={styles.fine}>
+            Dates use Kigali time. Email delivery may be unavailable. Resend and
+            reissue are not supported; failed or uncertain delivery needs
+            operator review. Accepted invitations do not prove owner MFA or
+            organization readiness.
+          </p>
+          {loadError && (
+            <p className={styles.error} role="alert">
+              <Icon name="error" />
+              <span>{loadError}</span>
+            </p>
+          )}
+          {(nextCursor || pages.length > 1) && (
+            <div className={styles.loadMore} ref={continuation} tabIndex={-1}>
+              {hasMore && nextCursor ? (
                 <Button
-                  className={styles.iconButton}
-                  variant="secondary"
                   size="sm"
-                  icon={<Icon name="arrow-left" />}
-                  aria-label="Previous page"
-                  title="Previous page"
-                  disabled={disabled || history.length < 2 || modal !== null}
-                  onClick={() =>
-                    startTransition(() => read(history.slice(0, -1)))
-                  }
-                />
-                <Button
-                  className={styles.iconButton}
                   variant="secondary"
-                  size="sm"
-                  icon={<Icon name="arrow-right" />}
-                  aria-label="Next page"
-                  title="Next page"
-                  disabled={
-                    disabled ||
-                    !page.nextCursor ||
-                    history.length >= 20 ||
-                    modal !== null
-                  }
+                  icon={<Icon name="chevron-down" />}
+                  pending={loadingMore}
+                  disabled={actionsDisabled}
+                  loadingLabel="Loading more invitations…"
                   onClick={() => {
-                    if (page.nextCursor)
-                      startTransition(() =>
-                        read([...history, page.nextCursor ?? undefined]),
-                      );
+                    if (continuing.current) return;
+                    continuing.current = true;
+                    startLoadingMore(() => read(nextCursor, "append"));
                   }}
-                />
-              </div>
-            </nav>
-          </>
-        )
+                >
+                  Load more
+                </Button>
+              ) : (
+                <p className={styles.note}>
+                  {nextCursor
+                    ? "Refresh to restart the invitation list."
+                    : "All invitations shown."}
+                </p>
+              )}
+            </div>
+          )}
+        </>
       )}
       {modal?.kind === "create" && (
         <OrganizationOwnerInviteDialog

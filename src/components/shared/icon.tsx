@@ -20,6 +20,7 @@ import {
   Logout01Icon,
   Mail01Icon,
   Menu01Icon,
+  PencilEdit01Icon,
   Search01Icon,
   TextAlignLeftIcon,
   Tick02Icon,
@@ -46,6 +47,7 @@ export type IconName =
   | "close"
   | "dashboard"
   | "email"
+  | "edit"
   | "eye"
   | "eye-off"
   | "error"
@@ -77,6 +79,7 @@ const icons: Record<IconName, IconSvgElement> = {
   close: Cancel01Icon,
   dashboard: DashboardSquare01Icon,
   email: Mail01Icon,
+  edit: PencilEdit01Icon,
   eye: ViewIcon,
   "eye-off": ViewOffSlashIcon,
   error: AlertCircleIcon,

@@ -157,13 +157,8 @@
   animation: rise 500ms var(--motion-ease) 90ms both;
 }
 
-/* ---------- Footer action: compact, right-aligned, never stretched ---------- */
 .edit {
-  inline-size: fit-content;
-  max-inline-size: 100%;
   justify-self: end;
-  margin-inline-start: auto;
-  flex: 0 0 auto;
 }
 
 /* ---------- Motion ---------- */

@@ -1,4 +1,3 @@
-import { OrganizationLifecycle } from "./organization-lifecycle";
 import { OrganizationStatusBadge } from "./organization-status-badge";
 import { formatOrganizationDateTime } from "./organization-dates";
 import type { Organization } from "@/lib/organizations/contracts";
@@ -6,14 +5,8 @@ import styles from "./organization-overview.module.css";
 
 export function OrganizationOverview({
   organization,
-  permissions,
-  onRefresh,
-  onInteractionChange,
 }: {
   organization: Organization;
-  permissions: string[];
-  onRefresh: () => void;
-  onInteractionChange: (busy: boolean) => void;
 }) {
   const timeline = [
     ["Registered", organization.createdAt],
@@ -64,12 +57,6 @@ export function OrganizationOverview({
           )}
         </dl>
       </section>
-      <OrganizationLifecycle
-        organization={organization}
-        permissions={permissions}
-        onRefresh={onRefresh}
-        onInteractionChange={onInteractionChange}
-      />
     </div>
   );
 }

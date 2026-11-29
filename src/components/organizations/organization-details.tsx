@@ -10,9 +10,11 @@ import {
 import { Button } from "@/components/shared/button";
 import { Dialog } from "@/components/shared/dialog";
 import { Icon } from "@/components/shared/icon";
+import { lifecycleAvailability } from "@/lib/organizations/lifecycle";
 import { OWNER_PERMISSIONS } from "@/lib/organizations/owner-invitations";
 import type { Organization } from "@/lib/organizations/contracts";
 import { OrganizationOverview } from "./organization-overview";
+import { OrganizationLifecycle } from "./organization-lifecycle";
 import { OrganizationOwnerInvitations } from "./organization-owner-invitations";
 import styles from "./organization-details.module.css";
 
@@ -39,6 +41,22 @@ export function OrganizationDetails({
   const ownerTab = useRef<HTMLButtonElement>(null);
   const canReadOwner = permissions.includes(OWNER_PERMISSIONS.read);
   const ownerSelected = canReadOwner && tab === "owner";
+  const lifecycle = lifecycleAvailability(organization.status, permissions);
+  const showLifecycle =
+    !ownerSelected &&
+    (lifecycle.canActivate || lifecycle.canSuspend || lifecycle.unavailable);
+  const edit = onEdit ? (
+    <Button
+      size="sm"
+      variant="secondary"
+      icon={<Icon name="edit" />}
+      aria-label="Edit organization"
+      onClick={onEdit}
+      disabled={busy}
+    >
+      Edit
+    </Button>
+  ) : null;
 
   function moveTabFocus(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
@@ -109,17 +127,18 @@ export function OrganizationDetails({
       onClose={onClose}
       dismissible={!busy}
       footer={
-        onEdit ? (
-          <Button
-            className={styles.edit}
-            size="sm"
-            icon={<Icon name="text" />}
-            aria-label="Edit organization"
-            onClick={onEdit}
-            disabled={busy}
+        showLifecycle ? (
+          <OrganizationLifecycle
+            organization={organization}
+            permissions={permissions}
+            onRefresh={onRefresh}
+            onInteractionChange={setBusy}
+            inFooter
           >
-            Edit
-          </Button>
+            {edit}
+          </OrganizationLifecycle>
+        ) : edit ? (
+          <div className={styles.edit}>{edit}</div>
         ) : undefined
       }
     >
@@ -179,12 +198,7 @@ export function OrganizationDetails({
           className={styles.panel}
         >
           {!ownerSelected && (
-            <OrganizationOverview
-              organization={organization}
-              permissions={permissions}
-              onRefresh={onRefresh}
-              onInteractionChange={setBusy}
-            />
+            <OrganizationOverview organization={organization} />
           )}
         </section>
         <section

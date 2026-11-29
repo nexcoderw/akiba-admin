@@ -6,9 +6,12 @@ import { Dialog } from "@/components/shared/dialog";
 import { Form } from "@/components/shared/form";
 import { Icon } from "@/components/shared/icon";
 import { Input } from "@/components/shared/input";
+import { Select } from "@/components/shared/select";
 import { useToast } from "@/components/shared/toast";
 import { validateOwnerInvite } from "@/lib/organizations/owner-invitations";
 import styles from "./organization-owner-invite-dialog.module.css";
+
+const INITIAL_OWNER = { value: "owner", label: "Organization Owner" };
 
 export function OrganizationOwnerInviteDialog({
   returnFocus,
@@ -29,18 +32,24 @@ export function OrganizationOwnerInviteDialog({
 }) {
   const id = useId();
   const toast = useToast();
-  const [fields, setFields] = useState<ReturnType<typeof validateOwnerInvite>>(
-    {},
-  );
+  const [fields, setFields] = useState<
+    ReturnType<typeof validateOwnerInvite> & { role?: string }
+  >({});
 
   async function submit(form: FormData) {
     const name = form.get("displayName");
     const email = form.get("email");
     const errors = validateOwnerInvite(name, email);
-    if (errors.displayName || errors.email) {
-      setFields(errors);
+    const selectedRole = form.get("role");
+    const roleError =
+      selectedRole === INITIAL_OWNER.value
+        ? undefined
+        : "Select Organization Owner for the initial invitation.";
+    if (errors.displayName || errors.email || roleError) {
+      setFields({ ...errors, role: roleError });
       toast.error("Review the highlighted fields.");
-      const field = errors.displayName ? "name" : "email";
+      const field =
+        errors.displayName ? "name" : errors.email ? "email" : "role";
       requestAnimationFrame(() =>
         document.getElementById(`${id}-${field}`)?.focus(),
       );
@@ -94,6 +103,21 @@ export function OrganizationOwnerInviteDialog({
           error={fields.email}
           onChange={() =>
             setFields((value) => ({ ...value, email: undefined }))
+          }
+        />
+        <Select
+          id={`${id}-role`}
+          name="role"
+          label="Role"
+          placeholder="Select a role"
+          options={[INITIAL_OWNER]}
+          icon={<Icon name="key" />}
+          hint="The initial invitation sets up the organization owner."
+          required
+          disabled={pending}
+          error={fields.role}
+          onValueChange={() =>
+            setFields((value) => ({ ...value, role: undefined }))
           }
         />
         {error && (

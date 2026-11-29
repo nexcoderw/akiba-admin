@@ -2,8 +2,15 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button } from "@/components/shared/button";
 import { Input } from "@/components/shared/input";
-import type { Catalog, History, PlanVersion } from "@/lib/subscriptions/contracts";
-import type { Organization, OrganizationPage } from "@/lib/organizations/contracts";
+import type {
+  Catalog,
+  History,
+  PlanVersion,
+} from "@/lib/subscriptions/contracts";
+import type {
+  Organization,
+  OrganizationPage,
+} from "@/lib/organizations/contracts";
 import { SubscriptionForm } from "./subscription-form";
 import styles from "./subscription-workspace.module.css";
 
@@ -22,7 +29,9 @@ export function SubscriptionPage({
         <h1>{title}</h1>
       </header>
       {result === "saved" && (
-        <p className={styles.notice} role="status">Subscription changes saved.</p>
+        <p className={styles.notice} role="status">
+          Subscription changes saved.
+        </p>
       )}
       {children}
     </section>
@@ -147,7 +156,11 @@ function PlanForm({
           </label>
         ))}
       </fieldset>
-      <div><Button type="submit">{operation === "save" ? "Save draft" : "Create draft"}</Button></div>
+      <div>
+        <Button type="submit">
+          {operation === "save" ? "Save draft" : "Create draft"}
+        </Button>
+      </div>
     </SubscriptionForm>
   );
 }
@@ -168,50 +181,70 @@ export function PlanCatalog({
       {canManage && (
         <details className={styles.card}>
           <summary>Create a plan</summary>
-          <PlanForm features={catalog.features} page={page} operation="create" />
+          <PlanForm
+            features={catalog.features}
+            page={page}
+            operation="create"
+          />
         </details>
       )}
       {catalog.versions.length === 0 && <p>No plan versions on this page.</p>}
       {catalog.versions.map((plan) => (
-          <article className={styles.card} key={plan.id}>
-            <div className={styles.row}>
-              <div>
-                <h3>{plan.name}</h3>
-                <p>{plan.slug} · Version {plan.version}</p>
-              </div>
-              <span className={styles.badge}>
-                {plan.publishedAt ? "Published" : "Draft"}
-              </span>
+        <article className={styles.card} key={plan.id}>
+          <div className={styles.row}>
+            <div>
+              <h3>{plan.name}</h3>
+              <p>
+                {plan.slug} · Version {plan.version}
+              </p>
             </div>
-            {plan.description && <p>{plan.description}</p>}
-            <p>
-              {plan.featureKeys.length
-                ? catalog.features.filter(({ key }) => plan.featureKeys.includes(key))
-                    .map(({ name }) => name).join(", ")
-                : "No features included"}
-            </p>
-            {canManage && !plan.publishedAt && (
-              <div className={styles.edit}>
-                <details>
-                  <summary>Edit draft</summary>
-                  <PlanForm features={catalog.features} plan={plan} page={page} operation="save" />
-                </details>
-                <SubscriptionForm>
-                  <input type="hidden" name="operation" value="publish" />
-                  <input type="hidden" name="page" value={page} />
-                  <input type="hidden" name="id" value={plan.id} />
-                  <input type="hidden" name="revision" value={plan.revision} />
-                  <Button type="submit" variant="secondary" size="sm">Publish saved draft</Button>
-                </SubscriptionForm>
-              </div>
-            )}
-            {canManage && plan.publishedAt && plan.isLatest && (
+            <span className={styles.badge}>
+              {plan.publishedAt ? "Published" : "Draft"}
+            </span>
+          </div>
+          {plan.description && <p>{plan.description}</p>}
+          <p>
+            {plan.featureKeys.length
+              ? catalog.features
+                  .filter(({ key }) => plan.featureKeys.includes(key))
+                  .map(({ name }) => name)
+                  .join(", ")
+              : "No features included"}
+          </p>
+          {canManage && !plan.publishedAt && (
+            <div className={styles.edit}>
               <details>
-                <summary>Start a new version</summary>
-                <PlanForm features={catalog.features} plan={plan} page={page} operation="createVersion" />
+                <summary>Edit draft</summary>
+                <PlanForm
+                  features={catalog.features}
+                  plan={plan}
+                  page={page}
+                  operation="save"
+                />
               </details>
-            )}
-          </article>
+              <SubscriptionForm>
+                <input type="hidden" name="operation" value="publish" />
+                <input type="hidden" name="page" value={page} />
+                <input type="hidden" name="id" value={plan.id} />
+                <input type="hidden" name="revision" value={plan.revision} />
+                <Button type="submit" variant="secondary" size="sm">
+                  Publish saved draft
+                </Button>
+              </SubscriptionForm>
+            </div>
+          )}
+          {canManage && plan.publishedAt && plan.isLatest && (
+            <details>
+              <summary>Start a new version</summary>
+              <PlanForm
+                features={catalog.features}
+                plan={plan}
+                page={page}
+                operation="createVersion"
+              />
+            </details>
+          )}
+        </article>
       ))}
       <Pagination base="/subscriptions" page={page} hasMore={catalog.hasMore} />
     </section>
@@ -228,13 +261,21 @@ export function SubscriptionOrganizations({
   hasCursor: boolean;
 }) {
   return (
-    <section className={styles.section} aria-labelledby="subscription-organizations">
+    <section
+      className={styles.section}
+      aria-labelledby="subscription-organizations"
+    >
       <h2 id="subscription-organizations">Organization subscriptions</h2>
-      {organizations.items.length === 0 && <p>No organizations on this page.</p>}
+      {organizations.items.length === 0 && (
+        <p>No organizations on this page.</p>
+      )}
       <ul className={styles.list}>
         {organizations.items.map((organization) => (
           <li className={styles.card} key={organization.id}>
-            <Link href={`/subscriptions/organizations/${organization.id}`} prefetch={false}>
+            <Link
+              href={`/subscriptions/organizations/${organization.id}`}
+              prefetch={false}
+            >
               {organization.name}
             </Link>
             <p>{organization.slug}</p>
@@ -242,9 +283,16 @@ export function SubscriptionOrganizations({
         ))}
       </ul>
       <nav className={styles.pagination} aria-label="Organization pages">
-        {hasCursor && <Link href={`/subscriptions?page=${page}`} prefetch={false}>First page</Link>}
+        {hasCursor && (
+          <Link href={`/subscriptions?page=${page}`} prefetch={false}>
+            First page
+          </Link>
+        )}
         {organizations.nextCursor && (
-          <Link href={`/subscriptions?page=${page}&orgCursor=${organizations.nextCursor}`} prefetch={false}>
+          <Link
+            href={`/subscriptions?page=${page}&orgCursor=${organizations.nextCursor}`}
+            prefetch={false}
+          >
             More organizations
           </Link>
         )}
@@ -279,11 +327,16 @@ export function OrganizationSubscription({
   planPage: number;
 }) {
   const base = `/subscriptions/organizations/${organization.id}`;
-  const featureNames = new Map(catalog?.features.map(({ key, name }) => [key, name]));
-  const assignable = organization.status === "PENDING" || organization.status === "ACTIVE";
+  const featureNames = new Map(
+    catalog?.features.map(({ key, name }) => [key, name]),
+  );
+  const assignable =
+    organization.status === "PENDING" || organization.status === "ACTIVE";
   return (
     <>
-      <Link href="/subscriptions" prefetch={false}>Back to subscriptions</Link>
+      <Link href="/subscriptions" prefetch={false}>
+        Back to subscriptions
+      </Link>
       {organization.status !== "ACTIVE" && (
         <SubscriptionNotice>
           Plan features become available when the organization is active.
@@ -293,14 +346,28 @@ export function OrganizationSubscription({
         <h2>Current plan</h2>
         {history.current ? (
           <div className={styles.card}>
-            <h3>{history.current.name} · Version {history.current.version}</h3>
-            <p>Effective {date(history.current.effectiveAt)} · {history.current.expiresAt ? `Expires ${date(history.current.expiresAt)}` : "No expiry"}</p>
-            <p>{history.current.featureKeys.map((key) => featureNames.get(key) ?? key).join(", ") || "No features included"}</p>
+            <h3>
+              {history.current.name} · Version {history.current.version}
+            </h3>
+            <p>
+              Effective {date(history.current.effectiveAt)} ·{" "}
+              {history.current.expiresAt
+                ? `Expires ${date(history.current.expiresAt)}`
+                : "No expiry"}
+            </p>
+            <p>
+              {history.current.featureKeys
+                .map((key) => featureNames.get(key) ?? key)
+                .join(", ") || "No features included"}
+            </p>
           </div>
-        ) : <p>No effective subscription.</p>}
+        ) : (
+          <p>No effective subscription.</p>
+        )}
         {history.scheduled && (
           <p className={styles.notice}>
-            {history.scheduled.name} (version {history.scheduled.version}) is scheduled for {date(history.scheduled.effectiveAt)}.
+            {history.scheduled.name} (version {history.scheduled.version}) is
+            scheduled for {date(history.scheduled.effectiveAt)}.
           </p>
         )}
         {canManage && assignable && !history.scheduled && !catalog && (
@@ -315,11 +382,17 @@ export function OrganizationSubscription({
               <SubscriptionForm className={styles.form}>
                 <input type="hidden" name="operation" value="assign" />
                 <input type="hidden" name="id" value={organization.id} />
-                <input type="hidden" name="expectedAssignmentId" value={history.latestAssignmentId ?? ""} />
+                <input
+                  type="hidden"
+                  name="expectedAssignmentId"
+                  value={history.latestAssignmentId ?? ""}
+                />
                 <label className={styles.select}>
                   Published plan version
                   <select name="planVersionId" required defaultValue="">
-                    <option value="" disabled>Select a plan version</option>
+                    <option value="" disabled>
+                      Select a plan version
+                    </option>
                     {catalog.versions.map((plan) => (
                       <option key={plan.id} value={plan.id}>
                         {plan.name} ({plan.slug}) · Version {plan.version}
@@ -327,12 +400,33 @@ export function OrganizationSubscription({
                     ))}
                   </select>
                 </label>
-                <Input id="subscription-start" label="Starts at" name="effectiveAt" type="datetime-local" hint="Kigali time. Leave blank to start immediately." />
-                <Input id="subscription-end" label="Expires at" name="expiresAt" type="datetime-local" hint="Kigali time. Leave blank for no expiry." />
-                <div><Button type="submit">Save assignment</Button></div>
+                <Input
+                  id="subscription-start"
+                  label="Starts at"
+                  name="effectiveAt"
+                  type="datetime-local"
+                  hint="Kigali time. Leave blank to start immediately."
+                />
+                <Input
+                  id="subscription-end"
+                  label="Expires at"
+                  name="expiresAt"
+                  type="datetime-local"
+                  hint="Kigali time. Leave blank for no expiry."
+                />
+                <div>
+                  <Button type="submit">Save assignment</Button>
+                </div>
               </SubscriptionForm>
-            ) : <p>There are no published plan versions on this page.</p>}
-            <Pagination base={base} param="plans" page={planPage} hasMore={catalog.hasMore} />
+            ) : (
+              <p>There are no published plan versions on this page.</p>
+            )}
+            <Pagination
+              base={base}
+              param="plans"
+              page={planPage}
+              hasMore={catalog.hasMore}
+            />
           </div>
         )}
       </section>
@@ -341,13 +435,24 @@ export function OrganizationSubscription({
         {history.history.length === 0 && <p>No assignments recorded.</p>}
         <ul className={styles.list}>
           {history.history.map((assignment) => {
-            const event = history.audit.find(({ assignmentId }) => assignmentId === assignment.id);
+            const event = history.audit.find(
+              ({ assignmentId }) => assignmentId === assignment.id,
+            );
             return (
               <li className={styles.card} key={assignment.id}>
-                <h3>{assignment.name} · Version {assignment.version}</h3>
-                <p>Effective {date(assignment.effectiveAt)}{assignment.expiresAt && ` · Expires ${date(assignment.expiresAt)}`}</p>
+                <h3>
+                  {assignment.name} · Version {assignment.version}
+                </h3>
+                <p>
+                  Effective {date(assignment.effectiveAt)}
+                  {assignment.expiresAt &&
+                    ` · Expires ${date(assignment.expiresAt)}`}
+                </p>
                 {event && (
-                  <p className={styles.audit}>Assigned {date(event.createdAt)} by platform staff {event.actorPlatformStaffId}</p>
+                  <p className={styles.audit}>
+                    Assigned {date(event.createdAt)} by platform staff{" "}
+                    {event.actorPlatformStaffId}
+                  </p>
                 )}
               </li>
             );

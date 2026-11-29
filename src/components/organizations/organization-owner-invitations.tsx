@@ -352,9 +352,9 @@ export function OrganizationOwnerInvitations({
       icon={<Icon name="email" />}
       aria-haspopup="dialog"
       disabled={actionsDisabled}
-      onClick={(event) =>
-        open({ kind: "create", trigger: event.currentTarget })
-      }
+      onClick={(event) => {
+        open({ kind: "create", trigger: event.currentTarget });
+      }}
     >
       Invite initial owner
     </Button>

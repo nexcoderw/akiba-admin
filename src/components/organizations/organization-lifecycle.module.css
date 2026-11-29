@@ -11,15 +11,16 @@
   justify-self: start;
 }
 .footerActions {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  display: flex;
   justify-self: end;
   max-inline-size: 100%;
   gap: var(--space-3);
 }
 .footerActions > button {
   min-inline-size: 0;
+}
+.footerActions > button + button {
+  flex-shrink: 0;
 }
 .note {
   padding: var(--space-3) var(--space-4);
@@ -47,10 +48,6 @@
   gap: var(--space-3);
 }
 @media (max-width: 30rem) {
-  .footerActions {
-    justify-self: stretch;
-  }
-
   .actions > * {
     flex: 1 1 100%;
   }

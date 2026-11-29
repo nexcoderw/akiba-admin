@@ -10,22 +10,45 @@ import {
 import { getSession } from "@/lib/auth/session.server";
 import type { SearchParams } from "@/lib/organizations/contracts";
 import { getOrganization } from "@/lib/organizations/organizations.server";
-import { pageNumber, SUBSCRIPTIONS_MANAGE, SUBSCRIPTIONS_READ, uuid } from "@/lib/subscriptions/contracts";
-import { readCatalog, readSubscriptionHistory } from "@/lib/subscriptions/subscriptions.server";
+import {
+  pageNumber,
+  SUBSCRIPTIONS_MANAGE,
+  SUBSCRIPTIONS_READ,
+  uuid,
+} from "@/lib/subscriptions/contracts";
+import {
+  readCatalog,
+  readSubscriptionHistory,
+} from "@/lib/subscriptions/subscriptions.server";
 
-export const metadata: Metadata = { title: "Organization subscription · Akiba" };
+export const metadata: Metadata = {
+  title: "Organization subscription · Akiba",
+};
 export const instant = false;
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> };
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<SearchParams>;
+};
 
 async function Workspace({ params, searchParams }: Props) {
-  const [{ id }, query, session] = await Promise.all([params, searchParams, getSession()]);
+  const [{ id }, query, session] = await Promise.all([
+    params,
+    searchParams,
+    getSession(),
+  ]);
   if (!uuid(id)) notFound();
-  if (session.kind === "unauthenticated") redirect("/login?next=%2Fsubscriptions");
-  if (session.kind !== "authenticated" || !session.session.permissions.includes(SUBSCRIPTIONS_READ)) {
+  if (session.kind === "unauthenticated")
+    redirect("/login?next=%2Fsubscriptions");
+  if (
+    session.kind !== "authenticated" ||
+    !session.session.permissions.includes(SUBSCRIPTIONS_READ)
+  ) {
     return (
       <SubscriptionPage title="Organization subscription">
-        <SubscriptionNotice>Subscription management is unavailable for this session.</SubscriptionNotice>
+        <SubscriptionNotice>
+          Subscription management is unavailable for this session.
+        </SubscriptionNotice>
       </SubscriptionPage>
     );
   }
@@ -40,7 +63,11 @@ async function Workspace({ params, searchParams }: Props) {
   ]);
   return (
     <SubscriptionPage
-      title={organization.kind === "success" ? `${organization.data.name} subscription` : "Organization subscription"}
+      title={
+        organization.kind === "success"
+          ? `${organization.data.name} subscription`
+          : "Organization subscription"
+      }
       result={typeof query.result === "string" ? query.result : undefined}
     >
       {organization.kind === "success" && history ? (
@@ -52,7 +79,11 @@ async function Workspace({ params, searchParams }: Props) {
           page={page}
           planPage={planPage}
         />
-      ) : <SubscriptionNotice>We couldn’t load this organization’s subscription.</SubscriptionNotice>}
+      ) : (
+        <SubscriptionNotice>
+          We couldn’t load this organization’s subscription.
+        </SubscriptionNotice>
+      )}
     </SubscriptionPage>
   );
 }

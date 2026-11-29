@@ -5,21 +5,38 @@ import { revalidatePath } from "next/cache";
 import { getSession } from "../auth/session.server";
 import {
   backendOrganizationRequest,
-  backendSuspendOrganizationRequest,
+  backendOrganizationLifecycleRequest,
   getAuthConfig,
 } from "../auth/backend.server";
 import { browserOriginAllowed, platformCookies } from "../auth/policy";
 import { parseOrganizationUpdateTarget } from "./contracts";
-import { suspendOrganization, type LifecycleResult } from "./lifecycle";
+import {
+  changeOrganizationLifecycle,
+  type LifecycleAction,
+  type LifecycleResult,
+} from "./lifecycle";
 
 export async function suspendOrganizationAction(
+  input: unknown,
+): Promise<LifecycleResult> {
+  return organizationLifecycleAction("suspension", input);
+}
+
+export async function activateOrganizationAction(
+  input: unknown,
+): Promise<LifecycleResult> {
+  return organizationLifecycleAction("activation", input);
+}
+
+async function organizationLifecycleAction(
+  action: LifecycleAction,
   input: unknown,
 ): Promise<LifecycleResult> {
   try {
     const config = getAuthConfig();
     const cookie = (await cookies()).toString();
     const incoming = platformCookies(cookie, config.secure);
-    const result = await suspendOrganization(input, {
+    const result = await changeOrganizationLifecycle(action, input, {
       session: getSession,
       verifyRequest: async () =>
         Boolean(incoming.csrf) &&
@@ -35,9 +52,10 @@ export async function suspendOrganizationAction(
         );
         return { ...response, cookieCount: response.cookies.length };
       },
-      suspend: async (id, expected) => {
+      write: async (id, expected) => {
         if (!incoming.csrf) throw new Error("Missing request protection.");
-        const response = await backendSuspendOrganizationRequest(
+        const response = await backendOrganizationLifecycleRequest(
+          action,
           cookie,
           id,
           expected,

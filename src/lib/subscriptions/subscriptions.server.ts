@@ -59,7 +59,8 @@ export async function subscriptionRequest(request: SubscriptionRequest) {
   }
 
   const response = await fetch(config.apiOrigin + root + path, {
-    method: request.kind === "save" ? "PATCH" : "body" in request ? "POST" : "GET",
+    method:
+      request.kind === "save" ? "PATCH" : "body" in request ? "POST" : "GET",
     headers,
     ...("body" in request ? { body: JSON.stringify(request.body) } : {}),
     cache: "no-store",
@@ -74,7 +75,10 @@ export async function subscriptionRequest(request: SubscriptionRequest) {
     await response.body?.cancel();
     return { status: response.status, body: null };
   }
-  const contentType = response.headers.get("content-type")?.split(";")[0].trim();
+  const contentType = response.headers
+    .get("content-type")
+    ?.split(";")[0]
+    .trim();
   if (contentType !== "application/json") {
     await response.body?.cancel();
     return { status: 502, body: null };
@@ -84,7 +88,11 @@ export async function subscriptionRequest(request: SubscriptionRequest) {
 
 export async function readCatalog(page: number, published = false) {
   try {
-    const result = await subscriptionRequest({ kind: "catalog", page, published });
+    const result = await subscriptionRequest({
+      kind: "catalog",
+      page,
+      published,
+    });
     return parseCatalog(result.body);
   } catch {
     return null;

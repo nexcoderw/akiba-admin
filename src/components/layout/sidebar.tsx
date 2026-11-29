@@ -4,7 +4,9 @@ import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { navigationLinks } from "@/constant/navigation-links";
+import { usePlatformSession } from "@/components/auth/session-provider";
 import { Icon } from "@/components/shared/icon";
+import { SUBSCRIPTIONS_READ } from "@/lib/subscriptions/contracts";
 import styles from "./sidebar.module.css";
 
 export function Sidebar({
@@ -15,6 +17,12 @@ export function Sidebar({
   onNavigate: () => void;
 }) {
   const pathname = usePathname();
+  const session = usePlatformSession();
+  const links = navigationLinks.filter(
+    ({ href }) =>
+      href !== "/subscriptions" ||
+      session.permissions.includes(SUBSCRIPTIONS_READ),
+  );
   const trackRef = useRef<HTMLDivElement>(null);
 
   // Slides one shared highlight to the active link. Positions go straight to CSS
@@ -67,7 +75,7 @@ export function Sidebar({
           <div className={styles.track} ref={trackRef}>
             <span className={styles.indicator} aria-hidden="true" />
             <ul className={styles.links}>
-              {navigationLinks.map(({ href, icon, label }, index) => {
+              {links.map(({ href, icon, label }, index) => {
                 const active =
                   href === "/"
                     ? pathname === href

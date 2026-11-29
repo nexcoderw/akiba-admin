@@ -482,14 +482,13 @@ live database isolation, provider delivery or browser accessibility. Manually ch
 modal cancellation/Escape, focus restoration, repeated Enter/clicks, narrow/high-zoom layouts,
 filtered navigation, expiration and concurrent administration before approval.
 
-### Organization details and owner dialogs
+### Organization details tabs
 
-The directory details dialog separates Organization details and Organization owner into
-independent components. Compact, content-sized controls look like tabs and use native
-button keyboard behavior. Organization details remains visible; selecting Organization
-owner opens the centered Organization owner dialog directly. Invitation data loads when the
-dialog opens and is discarded when it closes. The direct detail page uses the same dialog.
-Recipient cards show the invitation identity, status, delivery, dates and available actions.
+The details dialog contains **Organization details** and **Organization owner** tabs. Use the
+arrow keys to move between tab buttons and Enter or Space to select a tab. Invitation data
+loads when the owner tab is selected and is discarded when you leave the tab or lose access. The
+standalone details page shows the same owner invitation component inline. Recipient cards show
+the invitation identity, status, delivery, dates and available actions.
 
 The initial invitation form owns its fields and validation in a separate centered dialog.
 Creating a record makes the delivery request available as a separate action. Delivery and

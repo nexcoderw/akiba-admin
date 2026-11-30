@@ -1,0 +1,101 @@
+.workspace {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.navigation {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-self: start;
+  max-inline-size: 100%;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--ui-divider);
+  border-radius: var(--radius-pill);
+  background: var(--ui-subtle);
+  box-shadow: inset 0 1px 2px rgb(37 6 85 / 5%);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 2.75rem;
+  min-inline-size: 0;
+  padding: 0.625rem 1.125rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ui-muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease);
+}
+
+.tab > svg {
+  flex-shrink: 0;
+}
+
+.tab[aria-selected="true"] {
+  border-color: var(--brand-200);
+  background: var(--ui-surface);
+  color: var(--ui-primary);
+  font-weight: var(--weight-semibold);
+  box-shadow: var(--shadow-panel);
+}
+
+.tab:hover:not([aria-selected="true"]) {
+  background: var(--ui-accent);
+  color: var(--ui-primary);
+}
+
+.panel {
+  min-inline-size: 0;
+  border-radius: var(--ui-radius);
+}
+
+.panel:not([hidden]) {
+  animation: reveal 240ms var(--motion-ease) both;
+}
+
+.tab:focus-visible,
+.panel:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+
+@media (max-width: 30rem) {
+  .navigation {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-self: stretch;
+    border-radius: var(--radius-panel);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel:not([hidden]) {
+    animation: none;
+  }
+
+  .tab {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .tab[aria-selected="true"] {
+    border-color: Highlight;
+  }
+}

@@ -2,11 +2,10 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { LoadingState } from "@/components/shared/loading-state";
-import { PageToolbar } from "@/components/shared/page-header";
+import { SubscriptionTabs } from "@/components/subscriptions/subscription-tabs";
 import {
   PlanCatalog,
   PlanForm,
-  SubscriptionNavigation,
   SubscriptionNotice,
   SubscriptionOrganizations,
   SubscriptionPage,
@@ -61,7 +60,6 @@ async function Workspace({
       : null,
   ]);
   const canManage = session.session.permissions.includes(SUBSCRIPTIONS_MANAGE);
-  const count = catalog?.versions.length ?? 0;
   return (
     <SubscriptionPage
       title="Subscriptions"
@@ -77,41 +75,30 @@ async function Workspace({
       }
       result={typeof params.result === "string" ? params.result : undefined}
     >
-      {catalog && (
-        <PageToolbar
-          summary={
-            <p>
-              {count} {count === 1 ? "plan version" : "plan versions"} in this
-              view
-            </p>
-          }
-          tools={
-            organizations?.kind === "success" ? (
-              <SubscriptionNavigation />
-            ) : undefined
-          }
-        />
-      )}
-      {catalog ? (
-        <PlanCatalog catalog={catalog} page={page} canManage={canManage} />
-      ) : (
-        <SubscriptionNotice>
-          We couldn’t load the plan catalog. Refresh to try again.
-        </SubscriptionNotice>
-      )}
-      {organizations?.kind === "success" ? (
-        <SubscriptionOrganizations
-          organizations={organizations.data}
-          page={page}
-          hasCursor={Boolean(cursor)}
-        />
-      ) : (
-        canReadOrganizations && (
-          <SubscriptionNotice>
-            We couldn’t load the organization list.
-          </SubscriptionNotice>
-        )
-      )}
+      <SubscriptionTabs
+        plans={
+          catalog ? (
+            <PlanCatalog catalog={catalog} page={page} canManage={canManage} />
+          ) : (
+            <SubscriptionNotice>
+              We couldn’t load the plan catalog. Refresh to try again.
+            </SubscriptionNotice>
+          )
+        }
+        organizations={
+          organizations?.kind === "success" ? (
+            <SubscriptionOrganizations
+              organizations={organizations.data}
+              page={page}
+              hasCursor={Boolean(cursor)}
+            />
+          ) : canReadOrganizations ? (
+            <SubscriptionNotice>
+              We couldn’t load the organization list.
+            </SubscriptionNotice>
+          ) : undefined
+        }
+      />
     </SubscriptionPage>
   );
 }

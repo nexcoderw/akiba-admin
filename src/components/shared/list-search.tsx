@@ -4,16 +4,14 @@ import { useId, useRef, useState } from "react";
 
 import { IconButton } from "@/components/shared/icon-button";
 import { Icon } from "@/components/shared/icon";
-import styles from "./organization-search.module.css";
+import styles from "./list-search.module.css";
 
-/**
- * Collapsed to an icon; opening grows the field from right to left. It filters only the organizations
- * already loaded in this view: the organization list API has no search parameter.
- */
-export function OrganizationSearch({
+export function ListSearch({
+  label,
   term,
   onTermChange,
 }: {
+  readonly label: string;
   readonly term: string;
   readonly onTermChange: (term: string) => void;
 }) {
@@ -36,8 +34,8 @@ export function OrganizationSearch({
         ref={toggle}
         type="button"
         className={styles.toggle}
-        aria-label="Search organizations"
-        title="Search organizations"
+        aria-label={label}
+        title={label}
         aria-expanded={open}
         aria-controls={open ? inputId : undefined}
         onClick={() => {
@@ -56,7 +54,7 @@ export function OrganizationSearch({
             className={styles.input}
             value={term}
             placeholder="Search by name or slug…"
-            aria-label="Search organizations in this view"
+            aria-label={`${label} in this view`}
             autoComplete="off"
             spellCheck={false}
             maxLength={160}

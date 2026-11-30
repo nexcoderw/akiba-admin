@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/shared/button";
 import { Form } from "@/components/shared/form";
+import { useToast } from "@/components/shared/toast";
 import {
   previewSubscriptionImpact,
   saveSubscription,
@@ -74,7 +75,7 @@ export function SubscriptionForm({
   children: ReactNode;
   reviewAssignment?: boolean;
 }) {
-  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
   const [impact, setImpact] = useState<SubscriptionImpact | null>(null);
   const revision = useRef(0);
 
@@ -84,19 +85,28 @@ export function SubscriptionForm({
   }
 
   async function submit(data: FormData) {
-    setError(null);
     const checked = revision.current;
     if (reviewAssignment && !impact) {
       const result = await previewSubscriptionImpact(data);
       if (checked !== revision.current) return;
-      if ("error" in result) setError(result.error);
-      else setImpact(result.impact);
+      if ("error" in result) {
+        toast.error(result.error);
+      } else {
+        setImpact(result.impact);
+        if (result.impact.confirmationToken) {
+          toast.warning(
+            "Review the affected teammate access before confirming.",
+          );
+        }
+      }
       return;
     }
     if (impact?.confirmationToken)
       data.set("confirmationToken", impact.confirmationToken);
     const result = await saveSubscription(data);
-    setError(result);
+    if (result !== null) toast.error(result);
+    else
+      toast.success(reviewAssignment ? "Plan assigned." : "Plan published.");
     if (reviewAssignment) clearImpact();
   }
 
@@ -114,11 +124,6 @@ export function SubscriptionForm({
             {impact ? "Confirm assignment" : "Review assignment"}
           </Button>
         </div>
-      )}
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
       )}
     </Form>
   );

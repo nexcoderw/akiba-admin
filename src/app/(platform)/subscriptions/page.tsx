@@ -2,7 +2,10 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { LoadingState } from "@/components/shared/loading-state";
-import { OrganizationSubscriptionDialog } from "@/components/subscriptions/organization-subscription-dialog";
+import {
+  OrganizationSubscriptionDialog,
+  OrganizationSubscriptionLoading,
+} from "@/components/subscriptions/organization-subscription-dialog";
 import { SubscriptionNotice } from "@/components/subscriptions/subscription-notice";
 import { SubscriptionTabs } from "@/components/subscriptions/subscription-tabs";
 import {
@@ -155,7 +158,7 @@ async function Workspace({
         closeHref={closeHref}
         details={
           selected ? (
-            <Suspense fallback={<LoadingState phase="workspace" />}>
+            <Suspense fallback={<OrganizationSubscriptionLoading />}>
               <SubscriptionDetails
                 id={selected}
                 base={`/subscriptions?${detailParams.toString()}`}

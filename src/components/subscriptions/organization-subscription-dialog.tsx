@@ -8,8 +8,9 @@ import {
   useOptimistic,
   type ReactNode,
 } from "react";
+import { Avatar } from "@/components/shared/avatar";
 import { Dialog } from "@/components/shared/dialog";
-import { LoadingState } from "@/components/shared/loading-state";
+import styles from "./organization-subscription-dialog.module.css";
 
 type Selection = { id: string; title: string };
 type OpenDialog = (
@@ -25,6 +26,29 @@ export function useOpenOrganizationSubscription() {
   if (!open)
     throw new Error("The organization subscription dialog is missing.");
   return open;
+}
+
+export function OrganizationSubscriptionLoading() {
+  return (
+    <div className={styles.loading} role="status">
+      <p>Loading subscription details…</p>
+      <div className={styles.skeletons} aria-hidden="true">
+        <div className={styles.summarySkeleton}>
+          <span />
+          <span />
+          <span />
+        </div>
+        <div className={styles.rowSkeleton}>
+          <span />
+          <span />
+        </div>
+        <div className={styles.rowSkeleton}>
+          <span />
+          <span />
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function OrganizationSubscriptionDialog({
@@ -67,16 +91,23 @@ export function OrganizationSubscriptionDialog({
       {visible && (
         <Dialog
           key={visible.id}
-          title={visible.title}
+          title={
+            <span className={styles.title}>
+              <Avatar name={visible.title} shape="rounded" />
+              <span>{visible.title}</span>
+            </span>
+          }
           size="large"
           returnFocus={visible.trigger}
           onClose={close}
         >
-          {selected?.id === visible.id ? (
-            details
-          ) : (
-            <LoadingState phase="workspace" />
-          )}
+          <div className={styles.body}>
+            {selected?.id === visible.id ? (
+              details
+            ) : (
+              <OrganizationSubscriptionLoading />
+            )}
+          </div>
         </Dialog>
       )}
     </OpenDialogContext>

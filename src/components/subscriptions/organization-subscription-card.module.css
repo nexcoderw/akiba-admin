@@ -1,4 +1,5 @@
 .card {
+  position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto;
   gap: var(--space-4);
@@ -7,7 +8,10 @@
   padding: var(--space-5);
   border: 1px solid var(--ui-divider);
   border-radius: var(--radius-panel);
-  background: var(--ui-surface);
+  background: linear-gradient(155deg, var(--brand-50), var(--ui-surface) 8rem);
+  transition:
+    border-color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease);
   box-shadow: var(--shadow-panel);
 }
 
@@ -55,6 +59,45 @@
   text-decoration: none;
 }
 
+.link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-panel);
+  content: "";
+}
+
+.card:has(.link:hover) {
+  border-color: var(--brand-300);
+  box-shadow: var(--ui-shadow);
+}
+
+.arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: var(--radius-pill);
+  background: var(--ui-accent);
+  color: var(--ui-primary);
+}
+
 .link:hover {
   text-decoration: underline;
+}
+
+.link:hover .arrow {
+  background: var(--ui-primary);
+  color: var(--ui-on-primary);
+}
+
+.link:focus-visible::after {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
 }

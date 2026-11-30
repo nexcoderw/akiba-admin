@@ -143,49 +143,61 @@ async function Workspace({
         ) : undefined
       }
     >
-      <SubscriptionTabs
-        plans={
-          catalog ? (
-            <PlanCatalog catalog={catalog} page={page} canManage={canManage} />
-          ) : (
-            <SubscriptionNotice
-              tab={canReadOrganizations ? "plans" : undefined}
-            >
-              We couldn’t load the plan catalog. Refresh to try again.
-            </SubscriptionNotice>
-          )
+      <OrganizationSubscriptionDialog
+        selected={
+          selected
+            ? {
+                id: selected,
+                title: organizationName ?? "Organization subscription",
+              }
+            : null
         }
-        organizations={
-          organizations?.kind === "success" ? (
-            <SubscriptionOrganizations
-              organizations={organizations.data}
-              page={page}
-              cursor={cursor}
-            />
-          ) : canReadOrganizations ? (
-            <SubscriptionNotice tab="organizations">
-              We couldn’t load the organization list.
-            </SubscriptionNotice>
-          ) : undefined
+        closeHref={closeHref}
+        details={
+          selected ? (
+            <Suspense fallback={<LoadingState phase="workspace" />}>
+              <SubscriptionDetails
+                id={selected}
+                base={`/subscriptions?${detailParams.toString()}`}
+                historyPage={historyPage}
+                planPage={planPage}
+                canManage={canManage}
+              />
+            </Suspense>
+          ) : null
         }
-      />
-      {selected && (
-        <OrganizationSubscriptionDialog
-          key={selected}
-          title={organizationName ?? "Organization subscription"}
-          closeHref={closeHref}
-        >
-          <Suspense fallback={<LoadingState phase="workspace" />}>
-            <SubscriptionDetails
-              id={selected}
-              base={`/subscriptions?${detailParams.toString()}`}
-              historyPage={historyPage}
-              planPage={planPage}
-              canManage={canManage}
-            />
-          </Suspense>
-        </OrganizationSubscriptionDialog>
-      )}
+      >
+        <SubscriptionTabs
+          plans={
+            catalog ? (
+              <PlanCatalog
+                catalog={catalog}
+                page={page}
+                canManage={canManage}
+              />
+            ) : (
+              <SubscriptionNotice
+                tab={canReadOrganizations ? "plans" : undefined}
+              >
+                We couldn’t load the plan catalog. Refresh to try again.
+              </SubscriptionNotice>
+            )
+          }
+          organizations={
+            organizations?.kind === "success" ? (
+              <SubscriptionOrganizations
+                organizations={organizations.data}
+                page={page}
+                cursor={cursor}
+              />
+            ) : canReadOrganizations ? (
+              <SubscriptionNotice tab="organizations">
+                We couldn’t load the organization list.
+              </SubscriptionNotice>
+            ) : undefined
+          }
+        />
+      </OrganizationSubscriptionDialog>
     </SubscriptionPage>
   );
 }

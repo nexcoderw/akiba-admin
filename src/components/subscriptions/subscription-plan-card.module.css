@@ -97,13 +97,3 @@
   padding-block-start: var(--space-3);
   border-block-start: 1px solid var(--ui-divider);
 }
-
-.actions summary {
-  color: var(--ui-primary);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-}
-
-.actions details[open] > summary {
-  margin-block-end: var(--space-4);
-}

@@ -8,8 +8,11 @@ import { Icon } from "@/components/shared/icon";
 import { PageHeader, PageToolbar } from "@/components/shared/page-header";
 import { Pagination } from "@/components/shared/pagination";
 import { StatePanel } from "@/components/shared/state-panel";
+import { StatusFilter } from "@/components/shared/status-filter";
+import { ListSearch } from "@/components/shared/list-search";
 import {
   organizationListHref,
+  organizationStatusOptions,
   type Organization,
   type OrganizationPage,
   type OrganizationQuery,
@@ -18,8 +21,6 @@ import {
 import { OrganizationCard } from "./organization-card";
 import { OrganizationForm } from "./organization-form";
 import { OrganizationDetails } from "./organization-details";
-import { OrganizationSearch } from "./organization-search";
-import { OrganizationStatusFilter } from "./organization-status-filter";
 import styles from "./organization-list.module.css";
 
 export function OrganizationList({
@@ -139,8 +140,13 @@ export function OrganizationList({
           }
           tools={
             <>
-              <OrganizationSearch term={term} onTermChange={setTerm} />
-              <OrganizationStatusFilter
+              <ListSearch
+                label="Search organizations"
+                term={term}
+                onTermChange={setTerm}
+              />
+              <StatusFilter
+                options={organizationStatusOptions}
                 status={query.status}
                 pending={refreshing}
                 onChange={(status) => navigate(status)}

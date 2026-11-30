@@ -383,74 +383,74 @@ export function OrganizationSubscription({
           Plan features become available when the organization is active.
         </SubscriptionNotice>
       )}
-      <section className={styles.current}>
-        <div className={styles.summaryHead}>
-          <div className={styles.summaryLabel}>
-            <span className={styles.summaryIcon}>
-              <Icon name="credit-card" size={21} />
-            </span>
-            <h3>Current plan</h3>
-          </div>
-          <OrganizationStatusBadge status={organization.status} />
-        </div>
-        {history.current ? (
-          <>
-            <div className={styles.planIdentity}>
-              <h4>{history.current.name}</h4>
-              <span>Version {history.current.version}</span>
+      {(history.current || history.scheduled) && (
+        <section className={styles.current}>
+          <div className={styles.summaryHead}>
+            <div className={styles.summaryLabel}>
+              <span className={styles.summaryIcon}>
+                <Icon name="credit-card" size={21} />
+              </span>
+              <h3>{history.current ? "Current plan" : "Scheduled plan"}</h3>
             </div>
-            <dl className={styles.dates}>
-              <div>
-                <dt>Effective (Kigali)</dt>
-                <dd>
-                  <time dateTime={history.current.effectiveAt}>
-                    {formatSubscriptionDate(history.current.effectiveAt)}
-                  </time>
-                </dd>
-              </div>
-              <div>
-                <dt>Expires (Kigali)</dt>
-                <dd>
-                  {history.current.expiresAt ? (
-                    <time dateTime={history.current.expiresAt}>
-                      {formatSubscriptionDate(history.current.expiresAt)}
-                    </time>
-                  ) : (
-                    "No expiry"
-                  )}
-                </dd>
-              </div>
-            </dl>
-            {history.current.featureKeys.length ? (
-              <ul
-                className={styles.entitlements}
-                role="list"
-                aria-label="Included features"
-              >
-                {history.current.featureKeys.map((key) => (
-                  <li key={key}>{featureNames.get(key) ?? key}</li>
-                ))}
-              </ul>
-            ) : (
-              <p>No features included.</p>
-            )}
-          </>
-        ) : (
-          <p className={styles.noPlan}>No active subscription</p>
-        )}
-        {history.scheduled && (
-          <div className={styles.scheduled}>
-            <strong>Scheduled plan</strong>
-            <p>
-              {history.scheduled.name} · Version {history.scheduled.version}
-            </p>
-            <time dateTime={history.scheduled.effectiveAt}>
-              {formatSubscriptionDate(history.scheduled.effectiveAt)} Kigali
-              time
-            </time>
+            <OrganizationStatusBadge status={organization.status} />
           </div>
-        )}
-      </section>
+          {history.current && (
+            <>
+              <div className={styles.planIdentity}>
+                <h4>{history.current.name}</h4>
+                <span>Version {history.current.version}</span>
+              </div>
+              <dl className={styles.dates}>
+                <div>
+                  <dt>Effective (Kigali)</dt>
+                  <dd>
+                    <time dateTime={history.current.effectiveAt}>
+                      {formatSubscriptionDate(history.current.effectiveAt)}
+                    </time>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Expires (Kigali)</dt>
+                  <dd>
+                    {history.current.expiresAt ? (
+                      <time dateTime={history.current.expiresAt}>
+                        {formatSubscriptionDate(history.current.expiresAt)}
+                      </time>
+                    ) : (
+                      "No expiry"
+                    )}
+                  </dd>
+                </div>
+              </dl>
+              {history.current.featureKeys.length ? (
+                <ul
+                  className={styles.entitlements}
+                  role="list"
+                  aria-label="Included features"
+                >
+                  {history.current.featureKeys.map((key) => (
+                    <li key={key}>{featureNames.get(key) ?? key}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No features included.</p>
+              )}
+            </>
+          )}
+          {history.scheduled && (
+            <div className={styles.scheduled}>
+              {history.current && <strong>Scheduled plan</strong>}
+              <p>
+                {history.scheduled.name} · Version {history.scheduled.version}
+              </p>
+              <time dateTime={history.scheduled.effectiveAt}>
+                {formatSubscriptionDate(history.scheduled.effectiveAt)} Kigali
+                time
+              </time>
+            </div>
+          )}
+        </section>
+      )}
       <OrganizationSubscriptionTabs
         assignment={
           canAssign ? (

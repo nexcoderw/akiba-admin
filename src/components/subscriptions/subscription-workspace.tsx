@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Icon } from "@/components/shared/icon";
 import { Input } from "@/components/shared/input";
+import { Select } from "@/components/shared/select";
+import { OrganizationStatusBadge } from "@/components/organizations/organization-status-badge";
 import { PageHeader } from "@/components/shared/page-header";
 import type {
   Catalog,
@@ -50,23 +52,41 @@ function Pagination({
   hasMore,
   base,
   param = "page",
+  inDialog = false,
 }: {
   page: number;
   hasMore: boolean;
   base: string;
   param?: string;
+  inDialog?: boolean;
 }) {
   if (page === 1 && !hasMore) return null;
+  const [pathname, search] = base.split("?");
+  function href(target: number) {
+    const params = new URLSearchParams(search);
+    params.set(param, String(target));
+    return `${pathname}?${params.toString()}`;
+  }
   return (
     <nav className={styles.pagination} aria-label="Pagination">
       {page > 1 && (
-        <Link href={`${base}?${param}=${page - 1}`} prefetch={false}>
+        <Link
+          href={href(page - 1)}
+          prefetch={false}
+          scroll={!inDialog}
+          replace={inDialog}
+        >
           Previous
         </Link>
       )}
       <span>Page {page}</span>
       {hasMore && page < 9999 && (
-        <Link href={`${base}?${param}=${page + 1}`} prefetch={false}>
+        <Link
+          href={href(page + 1)}
+          prefetch={false}
+          scroll={!inDialog}
+          replace={inDialog}
+        >
           Next
         </Link>
       )}
@@ -251,13 +271,14 @@ export function PlanCatalog({
 export function SubscriptionOrganizations({
   organizations,
   page,
-  hasCursor,
+  cursor,
 }: {
   organizations: OrganizationPage;
   page: number;
-  hasCursor: boolean;
+  cursor?: string;
 }) {
   const base = `/subscriptions?tab=organizations&page=${page}`;
+  const current = cursor ? `${base}&orgCursor=${cursor}` : base;
   return (
     <section
       className={styles.section}
@@ -275,22 +296,32 @@ export function SubscriptionOrganizations({
           name: organization.name,
           slug: organization.slug,
           status: organization.status,
-          card: <OrganizationSubscriptionCard organization={organization} />,
+          card: (
+            <OrganizationSubscriptionCard
+              organization={{
+                id: organization.id,
+                name: organization.name,
+                slug: organization.slug,
+                status: organization.status,
+              }}
+              href={`${current}&organization=${organization.id}`}
+            />
+          ),
         }))}
         empty={
           <EmptyState
             title={
-              hasCursor
+              cursor
                 ? "No organizations on this page"
                 : "No organizations to manage yet"
             }
             description={
-              hasCursor
+              cursor
                 ? "Return to the first page to browse organizations."
                 : "Organizations appear here after registration."
             }
           >
-            {!hasCursor && (
+            {!cursor && (
               <Link href="/organizations" prefetch={false}>
                 Go to Organizations
               </Link>
@@ -298,9 +329,9 @@ export function SubscriptionOrganizations({
           </EmptyState>
         }
       />
-      {(hasCursor || organizations.nextCursor) && (
+      {(cursor || organizations.nextCursor) && (
         <nav className={styles.pagination} aria-label="Organization pages">
-          {hasCursor && (
+          {cursor && (
             <Link href={base} prefetch={false}>
               First page
             </Link>
@@ -336,6 +367,7 @@ export function OrganizationSubscription({
   canManage,
   page,
   planPage,
+  base,
 }: {
   organization: Organization;
   history: History;
@@ -343,89 +375,117 @@ export function OrganizationSubscription({
   canManage: boolean;
   page: number;
   planPage: number;
+  base: string;
 }) {
-  const base = `/subscriptions/organizations/${organization.id}`;
   const featureNames = new Map(
     catalog?.features.map(({ key, name }) => [key, name]),
   );
   const assignable =
     organization.status === "PENDING" || organization.status === "ACTIVE";
+  const canAssign = canManage && assignable && !history.scheduled;
   return (
-    <>
-      <Link
-        className={styles.back}
-        href="/subscriptions?tab=organizations"
-        prefetch={false}
-      >
-        <Icon name="arrow-left" size={18} /> Back to organization subscriptions
-      </Link>
+    <div className={styles.section}>
       {organization.status !== "ACTIVE" && (
         <SubscriptionNotice tone="warning">
           Plan features become available when the organization is active.
         </SubscriptionNotice>
       )}
-      <section className={styles.section}>
-        <h2>Current plan</h2>
-        {history.current ? (
-          <div className={styles.current}>
-            <h3>
-              {history.current.name} · Version {history.current.version}
-            </h3>
-            <p>
-              Effective {date(history.current.effectiveAt)} ·{" "}
-              {history.current.expiresAt
-                ? `Expires ${date(history.current.expiresAt)}`
-                : "No expiry"}
-            </p>
-            <p>
-              {history.current.featureKeys
-                .map((key) => featureNames.get(key) ?? key)
-                .join(", ") || "No features included"}
-            </p>
+      <section className={styles.current}>
+        <div className={styles.summaryHead}>
+          <div className={styles.summaryLabel}>
+            <span className={styles.summaryIcon}>
+              <Icon name="credit-card" size={21} />
+            </span>
+            <h3>Current plan</h3>
           </div>
+          <OrganizationStatusBadge status={organization.status} />
+        </div>
+        {history.current ? (
+          <>
+            <div className={styles.planIdentity}>
+              <h4>{history.current.name}</h4>
+              <span>Version {history.current.version}</span>
+            </div>
+            <dl className={styles.dates}>
+              <div>
+                <dt>Effective (Kigali)</dt>
+                <dd>
+                  <time dateTime={history.current.effectiveAt}>
+                    {date(history.current.effectiveAt)}
+                  </time>
+                </dd>
+              </div>
+              <div>
+                <dt>Expires (Kigali)</dt>
+                <dd>
+                  {history.current.expiresAt ? (
+                    <time dateTime={history.current.expiresAt}>
+                      {date(history.current.expiresAt)}
+                    </time>
+                  ) : (
+                    "No expiry"
+                  )}
+                </dd>
+              </div>
+            </dl>
+            {history.current.featureKeys.length ? (
+              <ul
+                className={styles.entitlements}
+                role="list"
+                aria-label="Included features"
+              >
+                {history.current.featureKeys.map((key) => (
+                  <li key={key}>{featureNames.get(key) ?? key}</li>
+                ))}
+              </ul>
+            ) : (
+              <p>No features included.</p>
+            )}
+          </>
         ) : (
-          <EmptyState
-            icon="credit-card"
-            title="No active subscription"
-            description="The current plan will appear here once an assignment takes effect."
-          />
+          <p className={styles.noPlan}>No active subscription</p>
         )}
         {history.scheduled && (
-          <p className={styles.notice}>
-            {history.scheduled.name} (version {history.scheduled.version}) is
-            scheduled for {date(history.scheduled.effectiveAt)}.
-          </p>
+          <div className={styles.scheduled}>
+            <strong>Scheduled plan</strong>
+            <p>
+              {history.scheduled.name} · Version {history.scheduled.version}
+            </p>
+            <time dateTime={history.scheduled.effectiveAt}>
+              {date(history.scheduled.effectiveAt)} Kigali time
+            </time>
+          </div>
         )}
-        {canManage && assignable && !history.scheduled && !catalog && (
-          <SubscriptionNotice>
-            We couldn’t load the published plan versions. Refresh to try again.
-          </SubscriptionNotice>
-        )}
-        {canManage && assignable && !history.scheduled && catalog && (
-          <div className={styles.card}>
-            <h3>Assign a plan</h3>
-            {catalog.versions.length ? (
-              <SubscriptionForm className={styles.form} reviewAssignment>
-                <input type="hidden" name="operation" value="assign" />
-                <input type="hidden" name="id" value={organization.id} />
-                <input
-                  type="hidden"
-                  name="expectedAssignmentId"
-                  value={history.latestAssignmentId ?? ""}
-                />
-                <label className={styles.select}>
-                  Published plan version
-                  <select name="planVersionId" required defaultValue="">
-                    <option value="" disabled>
-                      Select a plan version
-                    </option>
-                    {catalog.versions.map((plan) => (
-                      <option key={plan.id} value={plan.id}>
-                        {plan.name} ({plan.slug}) · Version {plan.version}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+      </section>
+      {canAssign && !catalog && (
+        <SubscriptionNotice>
+          We couldn’t load the published plan versions. Refresh to try again.
+        </SubscriptionNotice>
+      )}
+      {canAssign && catalog && (
+        <section className={styles.card}>
+          <h3>Assign a plan</h3>
+          {catalog.versions.length ? (
+            <SubscriptionForm className={styles.form} reviewAssignment>
+              <input type="hidden" name="operation" value="assign" />
+              <input type="hidden" name="id" value={organization.id} />
+              <input
+                type="hidden"
+                name="expectedAssignmentId"
+                value={history.latestAssignmentId ?? ""}
+              />
+              <Select
+                id="subscription-plan"
+                label="Published plan version"
+                name="planVersionId"
+                placeholder="Select a plan version"
+                options={catalog.versions.map((plan) => ({
+                  value: plan.id,
+                  label: `${plan.name} (${plan.slug}) · Version ${plan.version}`,
+                }))}
+                required
+              />
+              <div className={styles.fields}>
                 <Input
                   id="subscription-start"
                   label="Starts at"
@@ -440,55 +500,63 @@ export function OrganizationSubscription({
                   type="datetime-local"
                   hint="Kigali time. Leave blank for no expiry."
                 />
-              </SubscriptionForm>
-            ) : (
-              <p>There are no published plan versions on this page.</p>
-            )}
-            <Pagination
-              base={base}
-              param="plans"
-              page={planPage}
-              hasMore={catalog.hasMore}
-            />
-          </div>
-        )}
-      </section>
+              </div>
+            </SubscriptionForm>
+          ) : (
+            <p>There are no published plan versions on this page.</p>
+          )}
+          <Pagination
+            base={base}
+            param="plans"
+            inDialog
+            page={planPage}
+            hasMore={catalog.hasMore}
+          />
+        </section>
+      )}
       <section className={styles.section}>
-        <h2>Assignment history</h2>
-        {history.history.length === 0 && (
+        <h3>Assignment history</h3>
+        {history.history.length === 0 ? (
           <EmptyState
             icon="audit"
             title="No assignments recorded"
             description="Plan assignments will appear here with their effective dates."
           />
-        )}
-        <ul className={styles.list}>
-          {history.history.map((assignment) => {
-            const event = history.audit.find(
-              ({ assignmentId }) => assignmentId === assignment.id,
-            );
-            return (
-              <li className={styles.card} key={assignment.id}>
-                <h3>
-                  {assignment.name} · Version {assignment.version}
-                </h3>
-                <p>
-                  Effective {date(assignment.effectiveAt)}
-                  {assignment.expiresAt &&
-                    ` · Expires ${date(assignment.expiresAt)}`}
-                </p>
-                {event && (
-                  <p className={styles.audit}>
-                    Assigned {date(event.createdAt)} by platform staff{" "}
-                    {event.actorPlatformStaffId}
+        ) : (
+          <ul className={styles.timeline} role="list">
+            {history.history.map((assignment) => {
+              const event = history.audit.find(
+                ({ assignmentId }) => assignmentId === assignment.id,
+              );
+              return (
+                <li className={styles.event} key={assignment.id}>
+                  <h4>
+                    {assignment.name} · Version {assignment.version}
+                  </h4>
+                  <p>
+                    Effective {date(assignment.effectiveAt)}
+                    {assignment.expiresAt &&
+                      ` · Expires ${date(assignment.expiresAt)}`}
                   </p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        <Pagination base={base} page={page} hasMore={history.hasMore} />
+                  {event && (
+                    <p className={styles.audit}>
+                      Assigned {date(event.createdAt)} by platform staff{" "}
+                      {event.actorPlatformStaffId}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <Pagination
+          base={base}
+          param="history"
+          page={page}
+          hasMore={history.hasMore}
+          inDialog
+        />
       </section>
-    </>
+    </div>
   );
 }

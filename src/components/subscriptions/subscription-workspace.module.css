@@ -1,16 +1,14 @@
 .section,
-.form,
-.list {
+.form {
   display: grid;
   gap: var(--space-4);
   min-inline-size: 0;
 }
 
 .card,
-.current,
-.notice {
+.current {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
   min-inline-size: 0;
   padding: var(--space-5);
   border: 1px solid var(--ui-divider);
@@ -25,61 +23,126 @@
   box-shadow: var(--shadow-panel);
 }
 
-.card p,
-.current p,
-.pagination span {
-  color: var(--ui-muted);
-}
-
-.notice {
-  background: var(--ui-accent);
-  color: var(--ui-primary);
-}
-
+.summaryHead,
+.summaryLabel,
+.planIdentity,
 .pagination {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+}
+
+.summaryHead {
+  justify-content: space-between;
+}
+
+.summaryLabel h3 {
   font-size: var(--text-small);
 }
 
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  justify-self: start;
-  align-self: flex-start;
-  font-size: var(--text-small);
-  font-weight: var(--weight-semibold);
-}
-
-.back svg {
-  flex-shrink: 0;
-}
-
-.select {
-  display: block;
-}
-
-.select select {
-  display: block;
-  inline-size: 100%;
-  margin-block-start: 0.35rem;
-  padding: 0.625rem;
-  border: 1px solid var(--ui-border);
+.summaryIcon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
   border-radius: var(--ui-radius);
-  background: var(--ui-surface);
-  color: inherit;
-  font: inherit;
+  background: var(--ui-accent);
+  color: var(--ui-primary);
 }
 
-.list {
+.planIdentity h4,
+.noPlan {
+  font-size: var(--text-h3);
+  font-weight: 700;
+}
+
+.planIdentity span,
+.entitlements li {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--ui-accent);
+  color: var(--ui-primary);
+  font-size: var(--text-small);
+}
+
+.dates,
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-4);
+}
+
+.dates,
+.scheduled {
+  margin: 0;
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--ui-divider);
+}
+
+.dates dd {
+  margin: var(--space-1) 0 0;
+  font-weight: 600;
+}
+
+.entitlements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.scheduled {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.card p,
+.scheduled time,
+.dates dt,
+.event p,
+.pagination span {
+  color: var(--ui-muted);
+}
+
+.scheduled time,
+.dates dt,
+.pagination,
 .audit {
-  font-size: 0.8125rem;
+  font-size: var(--text-small);
+}
+
+.timeline {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  padding-inline-start: var(--space-4);
+  list-style: none;
+  border-inline-start: 1px solid var(--brand-200);
+}
+
+.event {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--ui-divider);
+  border-radius: var(--ui-radius);
+  background: var(--ui-subtle);
+  overflow-wrap: anywhere;
+}
+
+.event::before {
+  position: absolute;
+  inset-block-start: var(--space-5);
+  inset-inline-start: calc(-1 * var(--space-4) - 0.25rem - 1px);
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--ui-primary);
+  content: "";
 }

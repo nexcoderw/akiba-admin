@@ -1,15 +1,20 @@
-import Link from "next/link";
+"use client";
+
 import { Avatar } from "@/components/shared/avatar";
 import { Icon } from "@/components/shared/icon";
 import { OrganizationStatusBadge } from "@/components/organizations/organization-status-badge";
 import type { Organization } from "@/lib/organizations/contracts";
+import { useOpenOrganizationSubscription } from "./organization-subscription-dialog";
 import styles from "./organization-subscription-card.module.css";
 
 export function OrganizationSubscriptionCard({
   organization,
+  href,
 }: {
-  organization: Organization;
+  organization: Pick<Organization, "id" | "name" | "slug" | "status">;
+  href: string;
 }) {
+  const open = useOpenOrganizationSubscription();
   const titleId = `subscription-organization-${organization.id}`;
   return (
     <article className={styles.card} aria-labelledby={titleId}>
@@ -24,14 +29,24 @@ export function OrganizationSubscriptionCard({
           {organization.slug}
         </p>
       </div>
-      <Link
+      <button
         className={styles.link}
-        href={`/subscriptions/organizations/${organization.id}`}
+        type="button"
         aria-label={`View subscription for ${organization.name}`}
-        prefetch={false}
+        aria-haspopup="dialog"
+        onClick={(event) =>
+          open(
+            { id: organization.id, title: organization.name },
+            href,
+            event.currentTarget,
+          )
+        }
       >
-        View subscription <Icon name="arrow-right" size={17} />
-      </Link>
+        View subscription
+        <span className={styles.arrow}>
+          <Icon name="arrow-right" size={17} />
+        </span>
+      </button>
     </article>
   );
 }

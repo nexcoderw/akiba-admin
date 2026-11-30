@@ -113,7 +113,7 @@ function command(form: FormData): Mutation | null {
   return null;
 }
 
-export async function saveSubscription(form: FormData): Promise<string> {
+export async function saveSubscription(form: FormData): Promise<string | null> {
   const id = form.get("id");
   const assignment = form.get("operation") === "assign" && uuid(id);
   const destination = assignment
@@ -138,6 +138,7 @@ export async function saveSubscription(form: FormData): Promise<string> {
   if (status === 401) redirect("/login?expired=1&next=%2Fsubscriptions");
   if (status === 200 || status === 201) {
     revalidatePath("/subscriptions");
+    if (mutation?.kind === "create") return null;
     if (assignment) revalidatePath(destination);
     query.set("result", "saved");
     redirect(`${destination}?${query.toString()}`);

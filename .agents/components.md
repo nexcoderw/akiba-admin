@@ -12,6 +12,14 @@ Use native elements and preserve accessible names, keyboard behavior, focus, dis
 
 The shared `Button` MUST show only its animated loading indicator while pending; do not display loading text inside the button. Keep `loadingLabel` as the button's accessible name during loading so assistive technology still announces the current action. Apply this consistently to every page and action using the shared button.
 
+## Notifications
+
+Use the shared `ToastProvider` and `useToast` for all success, error and warning notifications
+across Admin, including forms, sheets, dialogs and server-backed pages. Show each operation outcome
+once and use a success toast only after confirmation. Do not duplicate these notifications in
+inline alerts, banners or modal content. Field labels, field-specific validation, empty states
+and information needed to review or complete a task remain part of the interface.
+
 ## Rendering cost
 
 Avoid broad use client boundaries, deeply nested global providers and copying large data arrays into local state. Lazy-load genuinely optional heavy interactions; do not defer critical content without reason.

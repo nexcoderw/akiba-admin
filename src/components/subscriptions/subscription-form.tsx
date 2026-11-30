@@ -2,9 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/shared/button";
-import { Dialog } from "@/components/shared/dialog";
 import { Form } from "@/components/shared/form";
-import { Icon } from "@/components/shared/icon";
 import { useToast } from "@/components/shared/toast";
 import {
   previewSubscriptionImpact,
@@ -71,19 +69,14 @@ function Impact({ impact }: { impact: SubscriptionImpact }) {
 export function SubscriptionForm({
   className,
   children,
-  createPlan = false,
   reviewAssignment = false,
 }: {
   className?: string;
   children: ReactNode;
-  createPlan?: boolean;
   reviewAssignment?: boolean;
 }) {
   const toast = useToast();
-  const [error, setError] = useState<string | null>(null);
   const [impact, setImpact] = useState<SubscriptionImpact | null>(null);
-  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
-  const [saving, setSaving] = useState(false);
   const revision = useRef(0);
 
   function clearImpact() {
@@ -92,32 +85,34 @@ export function SubscriptionForm({
   }
 
   async function submit(data: FormData) {
-    setError(null);
     const checked = revision.current;
     if (reviewAssignment && !impact) {
       const result = await previewSubscriptionImpact(data);
       if (checked !== revision.current) return;
-      if ("error" in result) setError(result.error);
-      else setImpact(result.impact);
+      if ("error" in result) {
+        toast.error(result.error);
+      } else {
+        setImpact(result.impact);
+        if (result.impact.confirmationToken) {
+          toast.warning(
+            "Review the affected teammate access before confirming.",
+          );
+        }
+      }
       return;
     }
     if (impact?.confirmationToken)
       data.set("confirmationToken", impact.confirmationToken);
-    if (createPlan) setSaving(true);
-    try {
-      const result = await saveSubscription(data);
-      setError(result);
-      if (createPlan && result === null) {
-        setTrigger(null);
-        toast.success("Plan draft created.");
-      }
-      if (reviewAssignment) clearImpact();
-    } finally {
-      if (createPlan) setSaving(false);
+    const result = await saveSubscription(data);
+    if (result !== null) {
+      toast.error(result);
+    } else {
+      toast.success(reviewAssignment ? "Plan assigned." : "Plan published.");
     }
+    if (reviewAssignment) clearImpact();
   }
 
-  const form = (
+  return (
     <Form
       className={className}
       onSubmitAction={submit}
@@ -132,38 +127,6 @@ export function SubscriptionForm({
           </Button>
         </div>
       )}
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
     </Form>
-  );
-  if (!createPlan) return form;
-
-  return (
-    <>
-      <Button
-        aria-haspopup="dialog"
-        icon={<Icon name="add" />}
-        onClick={(event) => {
-          setError(null);
-          setTrigger(event.currentTarget);
-        }}
-      >
-        Create plan
-      </Button>
-      {trigger && (
-        <Dialog
-          title="Create plan"
-          description="Choose the features to include in the plan draft."
-          dismissible={!saving}
-          returnFocus={trigger}
-          onClose={() => setTrigger(null)}
-        >
-          {form}
-        </Dialog>
-      )}
-    </>
   );
 }

@@ -66,6 +66,7 @@ export async function backendRequest(
   cookie: string,
   body?: unknown,
   csrf?: string,
+  recordActivity = false,
 ) {
   return requestBackend(
     { ...AUTH_PATHS, ...ENROLLMENT_PATHS }[operation],
@@ -73,6 +74,9 @@ export async function backendRequest(
     operation === "session" ? "GET" : "POST",
     body,
     csrf,
+    undefined,
+    undefined,
+    operation === "session" && !recordActivity,
   );
 }
 
@@ -170,6 +174,7 @@ async function requestBackend(
   csrf?: string,
   maximum = 32768,
   ifMatch?: string,
+  passiveSession = false,
 ) {
   const config = getAuthConfig();
   const incoming = platformCookies(cookie, config.secure);
@@ -179,6 +184,7 @@ async function requestBackend(
   });
   if (incoming.header) headers.set("Cookie", incoming.header);
   if (body !== undefined) headers.set("Content-Type", "application/json");
+  if (passiveSession) headers.set("x-akiba-session-passive", "1");
   if (ifMatch) headers.set("If-Match", ifMatch);
   if (csrf) headers.set("x-platform-csrf-token", csrf);
   const timeoutMilliseconds =

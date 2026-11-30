@@ -23,6 +23,8 @@ import styles from "./session-provider.module.css";
 
 const SessionContext = createContext<PlatformSession | null>(null);
 type State = { path: string; result: SessionResult | { kind: "checking" } };
+const SESSION_POLL_INTERVAL = 60_000;
+const SESSION_RETRY_DELAY = 2_000;
 const CHECKING = { kind: "checking" } as const;
 
 interface RequestLifecycle {
@@ -47,41 +49,61 @@ export function SessionProvider({
     controller: null,
   });
 
-  const check = useCallback(() => {
-    const lifecycle = requests.current;
-    const current = ++lifecycle.generation;
-    lifecycle.controller?.abort();
-    const controller = new AbortController();
-    lifecycle.controller = controller;
-    // State changes follow the external request's completion, never effect setup.
-    return readSession(controller.signal)
-      .then((result) => {
-        if (controller.signal.aborted || lifecycle.generation !== current)
-          return;
-        if (
-          result.kind === "authenticated" &&
-          result.session.email !== initialSession.email
-        ) {
-          window.location.reload();
-          return;
-        }
-        setState({ path: pathname, result });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted && lifecycle.generation === current) {
-          setState({
-            path: pathname,
-            result: {
+  const check = useCallback(
+    (recordActivity = false) => {
+      const lifecycle = requests.current;
+      const current = ++lifecycle.generation;
+      lifecycle.controller?.abort();
+      const controller = new AbortController();
+      lifecycle.controller = controller;
+      function apply(result: SessionResult) {
+        setState((previous) => ({
+          path: pathname,
+          result:
+            result.kind === "unavailable" &&
+            previous.result.kind === "authenticated"
+              ? previous.result
+              : result,
+        }));
+      }
+
+      async function readWithRetry() {
+        const result = await readSession(controller.signal, recordActivity);
+        if (result.kind !== "unavailable") return result;
+        await new Promise<void>((resolve) => {
+          window.setTimeout(resolve, SESSION_RETRY_DELAY);
+        });
+        if (controller.signal.aborted || document.hidden) return result;
+        return readSession(controller.signal, recordActivity);
+      }
+
+      return readWithRetry()
+        .then((result) => {
+          if (controller.signal.aborted || lifecycle.generation !== current)
+            return;
+          if (
+            result.kind === "authenticated" &&
+            result.session.email !== initialSession.email
+          ) {
+            window.location.reload();
+            return;
+          }
+          apply(result);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted && lifecycle.generation === current) {
+            apply({
               kind: "unavailable",
               problem: safeProblem(503, null, "session"),
-            },
-          });
-        }
-      })
-      .finally(() => {
-        if (lifecycle.controller === controller) lifecycle.controller = null;
-      });
-  }, [initialSession.email, pathname]);
+            });
+          }
+        })
+        .finally(() => {
+          if (lifecycle.controller === controller) lifecycle.controller = null;
+        });
+    },
+    [initialSession.email, pathname],
+  );
 
   const refresh = useCallback(async () => {
     const lifecycle = requests.current;
@@ -96,7 +118,8 @@ export function SessionProvider({
 
   useEffect(() => {
     const lifecycle = requests.current;
-    let lastChecked = performance.now();
+    let lastChecked = Number.NEGATIVE_INFINITY;
+    let lastActivityCheck = Number.NEGATIVE_INFINITY;
     function revalidate() {
       if (document.hidden) return;
       // Focus and visibility can fire together. Keep the verified page mounted
@@ -107,8 +130,12 @@ export function SessionProvider({
       void check();
     }
     function activity(event: Event) {
-      if (event.isTrusted && performance.now() - lastChecked >= 60000)
-        revalidate();
+      if (!event.isTrusted || document.hidden) return;
+      const now = performance.now();
+      if (now - lastActivityCheck < SESSION_POLL_INTERVAL) return;
+      lastActivityCheck = now;
+      lastChecked = now;
+      void check(true);
     }
     function expired() {
       ++lifecycle.generation;
@@ -121,6 +148,8 @@ export function SessionProvider({
       setState({ path: pathname, result: { kind: "checking" } });
       window.location.replace("/login");
     }
+    const poll = window.setInterval(revalidate, SESSION_POLL_INTERVAL);
+    window.addEventListener("online", revalidate);
     window.addEventListener("focus", revalidate);
     window.addEventListener("pageshow", revalidate);
     window.addEventListener("akiba:session-expired", expired);
@@ -128,6 +157,10 @@ export function SessionProvider({
     document.addEventListener("visibilitychange", revalidate);
     window.addEventListener("pointerdown", activity, { passive: true });
     window.addEventListener("keydown", activity);
+    window.addEventListener("scroll", activity, {
+      capture: true,
+      passive: true,
+    });
     const channel =
       typeof BroadcastChannel !== "undefined"
         ? new BroadcastChannel("akiba-platform-session")
@@ -139,6 +172,9 @@ export function SessionProvider({
     return () => {
       ++lifecycle.generation;
       lifecycle.controller?.abort();
+      window.clearInterval(poll);
+      window.removeEventListener("online", revalidate);
+      window.removeEventListener("scroll", activity, true);
       window.removeEventListener("pointerdown", activity);
       window.removeEventListener("keydown", activity);
       window.removeEventListener("focus", revalidate);

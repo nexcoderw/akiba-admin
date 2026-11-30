@@ -1,0 +1,82 @@
+.picker {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.picker legend {
+  margin-block-end: var(--space-3);
+  padding: 0;
+  color: var(--ui-text);
+  font-size: var(--text-h6);
+  font-weight: var(--weight-semibold);
+}
+
+/* Chips flow and wrap by their own content and padding, not a fixed grid. */
+.options {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-inline: var(--space-3);
+}
+
+.description {
+  position: absolute;
+  z-index: var(--layer-dropdown);
+  inset-inline: 0;
+  align-self: flex-start;
+  inline-size: fit-content;
+  max-inline-size: min(100%, 24rem);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--ui-divider);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-text);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(calc(-100% - var(--space-1)));
+}
+
+.item:has(:focus-visible) .description {
+  visibility: visible;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--ui-divider);
+  border-radius: var(--ui-radius);
+  background: var(--ui-subtle);
+  color: var(--ui-muted);
+  font-size: var(--text-small);
+}
+
+@media (hover: hover) {
+  .options:has(.item:hover) .item:not(:hover) .description {
+    visibility: hidden;
+  }
+
+  .item:hover .description {
+    visibility: visible;
+  }
+}
+
+@media (hover: none) {
+  .item:focus-within .description {
+    visibility: visible;
+  }
+}

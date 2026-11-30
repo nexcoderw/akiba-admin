@@ -17,6 +17,7 @@ import {
 } from "@/lib/organizations/contracts";
 import { OrganizationSubscriptionCard } from "./organization-subscription-card";
 import { SubscriptionResults } from "./subscription-results";
+import { SubscriptionNotice } from "./subscription-notice";
 import { SubscriptionPlanCard } from "./subscription-plan-card";
 import { SubscriptionPlanSheet } from "./subscription-plan-sheet";
 import { SubscriptionForm } from "./subscription-form";
@@ -27,29 +28,18 @@ export function SubscriptionPage({
   description,
   actions,
   children,
-  result,
 }: {
   title: string;
   description?: string;
   actions?: ReactNode;
   children: ReactNode;
-  result?: string;
 }) {
   return (
     <>
       <PageHeader title={title} description={description} actions={actions} />
-      {result === "saved" && (
-        <p className={styles.notice} role="status">
-          Subscription changes saved.
-        </p>
-      )}
       {children}
     </>
   );
-}
-
-export function SubscriptionNotice({ children }: { children: ReactNode }) {
-  return <p className={styles.notice}>{children}</p>;
 }
 
 function Pagination({
@@ -382,7 +372,7 @@ export function OrganizationSubscription({
         <Icon name="arrow-left" size={18} /> Back to organization subscriptions
       </Link>
       {organization.status !== "ACTIVE" && (
-        <SubscriptionNotice>
+        <SubscriptionNotice tone="warning">
           Plan features become available when the organization is active.
         </SubscriptionNotice>
       )}

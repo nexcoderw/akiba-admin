@@ -2,11 +2,11 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { LoadingState } from "@/components/shared/loading-state";
+import { SubscriptionNotice } from "@/components/subscriptions/subscription-notice";
 import { SubscriptionTabs } from "@/components/subscriptions/subscription-tabs";
 import {
   PlanCatalog,
   PlanForm,
-  SubscriptionNotice,
   SubscriptionOrganizations,
   SubscriptionPage,
 } from "@/components/subscriptions/subscription-workspace";
@@ -73,14 +73,15 @@ async function Workspace({
           />
         ) : undefined
       }
-      result={typeof params.result === "string" ? params.result : undefined}
     >
       <SubscriptionTabs
         plans={
           catalog ? (
             <PlanCatalog catalog={catalog} page={page} canManage={canManage} />
           ) : (
-            <SubscriptionNotice>
+            <SubscriptionNotice
+              tab={canReadOrganizations ? "plans" : undefined}
+            >
               We couldn’t load the plan catalog. Refresh to try again.
             </SubscriptionNotice>
           )
@@ -93,7 +94,7 @@ async function Workspace({
               hasCursor={Boolean(cursor)}
             />
           ) : canReadOrganizations ? (
-            <SubscriptionNotice>
+            <SubscriptionNotice tab="organizations">
               We couldn’t load the organization list.
             </SubscriptionNotice>
           ) : undefined

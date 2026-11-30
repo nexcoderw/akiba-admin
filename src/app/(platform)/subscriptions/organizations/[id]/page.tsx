@@ -2,9 +2,9 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { LoadingState } from "@/components/shared/loading-state";
+import { SubscriptionNotice } from "@/components/subscriptions/subscription-notice";
 import {
   OrganizationSubscription,
-  SubscriptionNotice,
   SubscriptionPage,
 } from "@/components/subscriptions/subscription-workspace";
 import { getSession } from "@/lib/auth/session.server";
@@ -68,7 +68,6 @@ async function Workspace({ params, searchParams }: Props) {
           ? `${organization.data.name} subscription`
           : "Organization subscription"
       }
-      result={typeof query.result === "string" ? query.result : undefined}
     >
       {organization.kind === "success" && history ? (
         <OrganizationSubscription

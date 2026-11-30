@@ -10,7 +10,7 @@ Never expose stacks, SQL, Prisma errors, internal paths, credentials, permission
 
 Distinguish initial loading, empty results, unavailable data, validation rejection, access denial, expiration and unknown mutation outcomes. A failed request is not a zero count or empty list. Keep valid user input on recoverable failures without retaining sensitive material.
 
-Use concise actionable language: what happened and what the user can do. Place field errors next to inputs and associate them accessibly. Use a summary when multiple errors need navigation. Avoid repeated toast storms and silent failures.
+Use concise actionable language: what happened and what the user can do. Place field errors next to inputs and associate them accessibly. Use a toast for operation errors and warnings, following [the notification rules](components.md#notifications). Avoid repeated toasts and silent failures.
 
 ## Recovery paths
 

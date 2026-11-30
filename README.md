@@ -326,7 +326,7 @@ Apply layout spacing in the consuming feature's CSS Module. The primitives do no
 - For React form actions, Button also observes useFormStatus. Use Form for the explicit synchronous submit gate, or implement equivalent submission handling in the feature.
 - pending allows a feature to supply an external loading state. Variants are primary, secondary, danger and ghost; sizes are sm, md and lg. fullWidth fills the parent.
 - The three-bead orbit indicator reserves label space and respects reduced motion. No artificial delay or simulated success is added.
-- Rejected operations show generic inline feedback. Optional onErrorAction (Form) or onActionError (Button) callbacks can map errors into additional safe UI; they must not throw or log raw secrets. Handle field errors in the feature and pass safe messages through each control's error prop.
+- Rejected operations show a toast by default. Optional onErrorAction (Form) or onActionError (Button) callbacks can show a more specific toast. Callbacks must not throw or log raw secrets. Handle field errors in the feature and pass safe messages through each control's error prop.
 
 These locks prevent overlapping browser interactions, not replay from other tabs or clients. The backend still needs authorization, rate limits and idempotency. A network timeout may leave an unknown result: check the authoritative outcome before retrying. Form requires JavaScript; its POST fallback avoids putting field values in a query string, but is not a progressive-enhancement endpoint.
 
@@ -361,7 +361,7 @@ toast.dismiss(id);
 
 Toasts appear at the top center with a maximum stack of four. New entries replace the oldest entry that does not own keyboard focus. Non-error defaults last six seconds; errors remain until dismissal or stack eviction. Set duration: 0 for manual dismissal. Nonzero durations are bounded to 5–60 seconds and pause while hovered, keyboard-focused or the document is hidden. Close buttons and Escape support dismissal; live regions announce messages without moving focus.
 
-Use short safe messages. React renders them as text, not HTML. Keep important errors inline as well: a toast may be replaced. Never pass backend exception strings, credentials, MFA codes or sensitive identity details to notifications. Do not show delivery, approval or security success before the server confirms it.
+Use short safe messages. React renders them as text, not HTML. Use toasts for success, error, and warning notifications throughout Admin, including in sheets and dialogs. Keep form validation and workflow details with their controls. Never pass backend exception strings, credentials, MFA codes or sensitive identity details to notifications. Do not show delivery, approval or security success before the server confirms it.
 
 ## Verification
 
@@ -396,7 +396,7 @@ using the authenticated platform session. Statuses remain `PENDING`, `ACTIVE`,
   in place; records that no longer match a filter may disappear from that view.
 - Conflict, rate-limit, and uncertain outcomes require refreshing authoritative data before
   retrying. No lifecycle write is automatically retried. A 401 follows session expiration;
-  a 403 remains an access denial. Safe errors remain inline as well as in toasts.
+  a 403 remains an access denial. Use safe copy in operation error toasts.
 - Approval has no verified separate API endpoint. The existing activation endpoint requires
   `platform.organizations.activate` but currently rejects valid pending/suspended activation
   with 503 because approval/readiness and verified owner MFA evidence are unavailable.
@@ -457,8 +457,7 @@ not prove inbox receipt. FAILED and UNCERTAIN need operator review. No plaintext
 proofs, provider secrets or application data are written to browser storage or logs.
 
 Create uses the shared Form/Input/Button components. Delivery and revocation require explicit
-confirmation. Buttons and a synchronous request lock prevent overlapping writes. Errors remain
-inline and in safe toasts. A 401 redirects to the established expiration flow; 403/network
+confirmation. Buttons and a synchronous request lock prevent overlapping writes. Use safe error toasts for operation failures. A 401 redirects to the established expiration flow; 403/network
 errors do not log out a valid session. Mutations are never automatically retried. Conflict or
 uncertain outcomes disable further writes until a fresh list read succeeds. Closing the error
 flow refreshes status. Confirmed operations revalidate organization routes and reload invitation

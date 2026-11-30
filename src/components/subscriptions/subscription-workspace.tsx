@@ -18,6 +18,7 @@ import {
 import { OrganizationSubscriptionCard } from "./organization-subscription-card";
 import { SubscriptionResults } from "./subscription-results";
 import { SubscriptionPlanCard } from "./subscription-plan-card";
+import { SubscriptionPlanSheet } from "./subscription-plan-sheet";
 import { SubscriptionForm } from "./subscription-form";
 import styles from "./subscription-workspace.module.css";
 
@@ -93,10 +94,7 @@ export function PlanForm({
 }) {
   const id = `${operation}-${plan?.id ?? "new"}`;
   return (
-    <SubscriptionForm
-      className={styles.form}
-      createPlan={operation === "create"}
-    >
+    <SubscriptionPlanSheet operation={operation} className={styles.form}>
       <input type="hidden" name="operation" value={operation} />
       <input type="hidden" name="page" value={page} />
       {plan && (
@@ -116,7 +114,7 @@ export function PlanForm({
       <Input
         id={`${id}-name`}
         name="name"
-        data-autofocus={operation === "create" ? "" : undefined}
+        data-autofocus
         label="Plan name"
         defaultValue={plan?.name}
         placeholder="e.g. Team"
@@ -160,12 +158,7 @@ export function PlanForm({
           </label>
         ))}
       </fieldset>
-      <div>
-        <Button type="submit">
-          {operation === "save" ? "Save draft" : "Create draft"}
-        </Button>
-      </div>
-    </SubscriptionForm>
+    </SubscriptionPlanSheet>
   );
 }
 
@@ -180,29 +173,18 @@ function PlanActions({
 }) {
   if (plan.publishedAt) {
     return (
-      <details>
-        <summary>Start a new version</summary>
-        <PlanForm
-          features={features}
-          plan={plan}
-          page={page}
-          operation="createVersion"
-        />
-      </details>
+      <PlanForm
+        features={features}
+        plan={plan}
+        page={page}
+        operation="createVersion"
+      />
     );
   }
 
   return (
     <>
-      <details>
-        <summary>Edit draft</summary>
-        <PlanForm
-          features={features}
-          plan={plan}
-          page={page}
-          operation="save"
-        />
-      </details>
+      <PlanForm features={features} plan={plan} page={page} operation="save" />
       <SubscriptionForm>
         <input type="hidden" name="operation" value="publish" />
         <input type="hidden" name="page" value={page} />

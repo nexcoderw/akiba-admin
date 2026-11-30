@@ -1,0 +1,99 @@
+.picker {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.picker legend {
+  margin-block-end: var(--space-3);
+  padding: 0;
+  color: var(--ui-text);
+  font-size: var(--text-h6);
+  font-weight: var(--weight-semibold);
+}
+
+.options {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--control-height);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--ui-divider);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: var(--shadow-panel);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease);
+}
+
+.option:has(:checked) {
+  border-color: var(--brand-300);
+  background: var(--brand-50);
+  box-shadow: inset 3px 0 var(--ui-primary);
+}
+
+.option:focus-within:has(:focus-visible) {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+.copy {
+  display: grid;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.copy strong {
+  color: var(--ui-text);
+  font-weight: var(--weight-semibold);
+}
+
+.copy > span,
+.empty {
+  color: var(--ui-muted);
+  font-size: var(--text-small);
+}
+
+.checkbox {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  accent-color: var(--ui-primary);
+  cursor: inherit;
+}
+
+.empty {
+  padding: var(--space-4);
+  border: 1px dashed var(--ui-divider);
+  border-radius: var(--ui-radius);
+  background: var(--ui-subtle);
+}
+
+@media (hover: hover) {
+  .option:hover {
+    border-color: var(--ui-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .option:has(:checked) {
+    border-color: Highlight;
+  }
+}

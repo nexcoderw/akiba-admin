@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Button } from "@/components/shared/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Icon } from "@/components/shared/icon";
 import { Input } from "@/components/shared/input";
@@ -21,7 +20,10 @@ import { SubscriptionFeaturePicker } from "./subscription-feature-picker";
 import { SubscriptionNotice } from "./subscription-notice";
 import { SubscriptionPlanCard } from "./subscription-plan-card";
 import { SubscriptionPlanSheet } from "./subscription-plan-sheet";
-import { SubscriptionForm } from "./subscription-form";
+import {
+  SubscriptionForm,
+  SubscriptionPublishButton,
+} from "./subscription-form";
 import styles from "./subscription-workspace.module.css";
 
 export function SubscriptionPage({
@@ -168,9 +170,7 @@ function PlanActions({
         <input type="hidden" name="page" value={page} />
         <input type="hidden" name="id" value={plan.id} />
         <input type="hidden" name="revision" value={plan.revision} />
-        <Button type="submit" variant="secondary" size="sm">
-          Publish saved draft
-        </Button>
+        <SubscriptionPublishButton />
       </SubscriptionForm>
     </>
   );
@@ -193,7 +193,7 @@ export function PlanCatalog({
   canManage: boolean;
 }) {
   const features = new Map(
-    catalog.features.map(({ key, name }) => [key, name]),
+    catalog.features.map((feature) => [feature.key, feature]),
   );
   return (
     <section className={styles.section} aria-labelledby="subscription-plans">

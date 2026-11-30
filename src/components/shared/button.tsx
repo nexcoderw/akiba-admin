@@ -11,6 +11,7 @@ import {
 import { useFormStatus } from "react-dom";
 import { useSubmissionPending } from "./form";
 import { Icon } from "./icon";
+import { useToast } from "./toast";
 import styles from "./button.module.css";
 
 export type ButtonProps = Omit<
@@ -44,6 +45,7 @@ export function Button({
   ref,
   ...props
 }: ButtonProps) {
+  const toast = useToast();
   const formStatus = useFormStatus();
   const formPending = useSubmissionPending();
   const clickLocked = useRef(false);
@@ -73,7 +75,11 @@ export function Button({
     } catch (error: unknown) {
       event.preventDefault();
       setFailed(true);
-      onActionError?.(error);
+      if (onActionError) onActionError(error);
+      else
+        toast.error(
+          "We couldn’t confirm this action. Check its status before trying again.",
+        );
     } finally {
       clickLocked.current = false;
       setClickPending(false);
@@ -81,44 +87,36 @@ export function Button({
   }
 
   return (
-    <>
-      <button
-        {...props}
-        ref={ref}
-        type={type}
-        disabled={disabled || busy}
-        aria-busy={busy}
-        aria-label={busy ? loadingLabel : props["aria-label"]}
-        className={`${styles.button} ${className}`}
-        data-variant={variant}
-        data-size={size}
-        data-full-width={fullWidth || undefined}
-        data-pending={busy || undefined}
-        data-failed={failed || undefined}
-        onClick={handleClick}
-      >
-        {/* Decorative light sweep; clipped to the pill shape. */}
-        <span className={styles.shine} aria-hidden="true" />
-        <span className={styles.content} aria-hidden={busy}>
-          <span className={styles.icon} aria-hidden="true">
-            {icon ?? <Icon name="arrow-right" />}
-          </span>
-          <span className={styles.label}>{children}</span>
+    <button
+      {...props}
+      ref={ref}
+      type={type}
+      disabled={disabled || busy}
+      aria-busy={busy}
+      aria-label={busy ? loadingLabel : props["aria-label"]}
+      className={`${styles.button} ${className}`}
+      data-variant={variant}
+      data-size={size}
+      data-full-width={fullWidth || undefined}
+      data-pending={busy || undefined}
+      data-failed={failed || undefined}
+      onClick={handleClick}
+    >
+      {/* Decorative light sweep; clipped to the pill shape. */}
+      <span className={styles.shine} aria-hidden="true" />
+      <span className={styles.content} aria-hidden={busy}>
+        <span className={styles.icon} aria-hidden="true">
+          {icon ?? <Icon name="arrow-right" />}
         </span>
-        <span className={styles.loading} aria-hidden="true">
-          <span className={styles.orbit} aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </span>
+        <span className={styles.label}>{children}</span>
+      </span>
+      <span className={styles.loading} aria-hidden="true">
+        <span className={styles.orbit} aria-hidden="true">
+          <span />
+          <span />
+          <span />
         </span>
-      </button>
-      {failed && (
-        <span className={styles.error} role="alert">
-          We couldn&apos;t confirm this action. Check its status before trying
-          again.
-        </span>
-      )}
-    </>
+      </span>
+    </button>
   );
 }

@@ -126,6 +126,8 @@ export async function handle(
       upstreamCookie,
       input,
       csrf ?? undefined,
+      operation === "session" &&
+        request.headers.get("x-akiba-session-activity") === "1",
     );
     if (operation === "sendEmailCode" && result.cookies.length !== 0)
       return problem(502, operation);

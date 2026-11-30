@@ -4,17 +4,19 @@ import { Button } from "@/components/shared/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Icon } from "@/components/shared/icon";
 import { Input } from "@/components/shared/input";
-import { PageHeader, PageToolbar } from "@/components/shared/page-header";
+import { PageHeader } from "@/components/shared/page-header";
 import type {
   Catalog,
   History,
   PlanVersion,
 } from "@/lib/subscriptions/contracts";
-import type {
-  Organization,
-  OrganizationPage,
+import {
+  organizationStatusOptions,
+  type Organization,
+  type OrganizationPage,
 } from "@/lib/organizations/contracts";
 import { OrganizationSubscriptionCard } from "./organization-subscription-card";
+import { SubscriptionResults } from "./subscription-results";
 import { SubscriptionPlanCard } from "./subscription-plan-card";
 import { SubscriptionForm } from "./subscription-form";
 import styles from "./subscription-workspace.module.css";
@@ -214,6 +216,13 @@ function PlanActions({
   );
 }
 
+const planStatusOptions = [
+  { value: "draft", label: "Draft" },
+  { value: "published", label: "Published" },
+] as const;
+
+type PlanStatus = (typeof planStatusOptions)[number]["value"];
+
 export function PlanCatalog({
   catalog,
   page,
@@ -223,7 +232,6 @@ export function PlanCatalog({
   page: number;
   canManage: boolean;
 }) {
-  const count = catalog.versions.length;
   const features = new Map(
     catalog.features.map(({ key, name }) => [key, name]),
   );
@@ -232,52 +240,49 @@ export function PlanCatalog({
       <h2 className="sr-only" id="subscription-plans">
         Plans
       </h2>
-      {count ? (
-        <>
-          <PageToolbar
-            summary={
-              <p>
-                {count} {count === 1 ? "plan version" : "plan versions"} in this
-                view
-              </p>
+      <SubscriptionResults<PlanStatus>
+        options={planStatusOptions}
+        labels={{ singular: "plan version", plural: "plan versions" }}
+        icon="credit-card"
+        entries={catalog.versions.map((plan) => ({
+          id: plan.id,
+          name: plan.name,
+          slug: plan.slug,
+          status: plan.publishedAt ? "published" : "draft",
+          card: (
+            <SubscriptionPlanCard
+              plan={plan}
+              features={features}
+              actions={
+                canManage && (!plan.publishedAt || plan.isLatest) ? (
+                  <PlanActions
+                    plan={plan}
+                    features={catalog.features}
+                    page={page}
+                  />
+                ) : undefined
+              }
+            />
+          ),
+        }))}
+        empty={
+          <EmptyState
+            icon="credit-card"
+            title={
+              page === 1
+                ? "No subscription plans yet"
+                : "No plan versions on this page"
+            }
+            description={
+              page > 1
+                ? "Go back to browse earlier plan versions."
+                : canManage
+                  ? "Create a plan, choose its features, then publish it so it can be assigned to an organization."
+                  : "Published plans and drafts will appear here when a subscriptions manager creates them."
             }
           />
-          <div className={styles.grid}>
-            {catalog.versions.map((plan) => (
-              <SubscriptionPlanCard
-                key={plan.id}
-                plan={plan}
-                features={features}
-                actions={
-                  canManage && (!plan.publishedAt || plan.isLatest) ? (
-                    <PlanActions
-                      plan={plan}
-                      features={catalog.features}
-                      page={page}
-                    />
-                  ) : undefined
-                }
-              />
-            ))}
-          </div>
-        </>
-      ) : (
-        <EmptyState
-          icon="credit-card"
-          title={
-            page === 1
-              ? "No subscription plans yet"
-              : "No plan versions on this page"
-          }
-          description={
-            page > 1
-              ? "Go back to browse earlier plan versions."
-              : canManage
-                ? "Create a plan, choose its features, then publish it so it can be assigned to an organization."
-                : "Published plans and drafts will appear here when a subscriptions manager creates them."
-          }
-        />
-      )}
+        }
+      />
       <Pagination base="/subscriptions" page={page} hasMore={catalog.hasMore} />
     </section>
   );
@@ -292,7 +297,6 @@ export function SubscriptionOrganizations({
   page: number;
   hasCursor: boolean;
 }) {
-  const count = organizations.items.length;
   const base = `/subscriptions?tab=organizations&page=${page}`;
   return (
     <section
@@ -302,44 +306,38 @@ export function SubscriptionOrganizations({
       <h2 className="sr-only" id="subscription-organizations">
         Organization subscriptions
       </h2>
-      {count ? (
-        <>
-          <PageToolbar
-            summary={
-              <p>
-                {count} {count === 1 ? "organization" : "organizations"} in this
-                view
-              </p>
+      <SubscriptionResults
+        options={organizationStatusOptions}
+        labels={{ singular: "organization", plural: "organizations" }}
+        icon="building"
+        entries={organizations.items.map((organization) => ({
+          id: organization.id,
+          name: organization.name,
+          slug: organization.slug,
+          status: organization.status,
+          card: <OrganizationSubscriptionCard organization={organization} />,
+        }))}
+        empty={
+          <EmptyState
+            title={
+              hasCursor
+                ? "No organizations on this page"
+                : "No organizations to manage yet"
             }
-          />
-          <ul className={styles.grid} role="list">
-            {organizations.items.map((organization) => (
-              <li key={organization.id}>
-                <OrganizationSubscriptionCard organization={organization} />
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <EmptyState
-          title={
-            hasCursor
-              ? "No organizations on this page"
-              : "No organizations to manage yet"
-          }
-          description={
-            hasCursor
-              ? "Return to the first page to browse organizations."
-              : "Organizations appear here after registration."
-          }
-        >
-          {!hasCursor && (
-            <Link href="/organizations" prefetch={false}>
-              Go to Organizations
-            </Link>
-          )}
-        </EmptyState>
-      )}
+            description={
+              hasCursor
+                ? "Return to the first page to browse organizations."
+                : "Organizations appear here after registration."
+            }
+          >
+            {!hasCursor && (
+              <Link href="/organizations" prefetch={false}>
+                Go to Organizations
+              </Link>
+            )}
+          </EmptyState>
+        }
+      />
       {(hasCursor || organizations.nextCursor) && (
         <nav className={styles.pagination} aria-label="Organization pages">
           {hasCursor && (

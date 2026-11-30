@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Icon } from "@/components/shared/icon";
+import { useId, useState, type ReactNode } from "react";
+import { SegmentedTabList } from "@/components/shared/segmented-tab-list";
 import styles from "./organization-subscription-tabs.module.css";
 
 const subscriptionTabs = [
@@ -25,57 +25,20 @@ export function OrganizationSubscriptionTabs({
   const active = assignment ? selected : "history";
   const tabs = assignment ? subscriptionTabs : subscriptionTabs.slice(1);
 
-  function move(event: KeyboardEvent<HTMLButtonElement>) {
-    if (!assignment) return;
-    let next: SubscriptionTab;
-    switch (event.key) {
-      case "Home":
-        next = "assignment";
-        break;
-      case "End":
-        next = "history";
-        break;
-      case "ArrowLeft":
-      case "ArrowRight":
-        next = active === "assignment" ? "history" : "assignment";
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
-    setSelected(next);
-    document.getElementById(`${id}-${next}-tab`)?.focus();
-  }
-
   return (
     <div className={styles.layout}>
-      <div
-        className={styles.tabs}
-        role="tablist"
-        aria-label="Organization subscription"
-      >
-        {tabs.map(({ key, label, icon }) => (
-          <button
-            key={key}
-            className={styles.tab}
-            type="button"
-            role="tab"
-            id={`${id}-${key}-tab`}
-            aria-controls={`${id}-${key}`}
-            aria-selected={active === key}
-            tabIndex={active === key ? 0 : -1}
-            onClick={() => setSelected(key)}
-            onKeyDown={move}
-          >
-            <Icon name={icon} size={18} />
-            {label}
-          </button>
-        ))}
-      </div>
+      <SegmentedTabList<SubscriptionTab>
+        id={id}
+        label="Organization subscription"
+        tabs={tabs}
+        active={active}
+        onSelect={setSelected}
+      />
       {tabs.map(({ key }) => (
         <section
           key={key}
           id={`${id}-${key}`}
+          className={styles.panel}
           role="tabpanel"
           aria-labelledby={`${id}-${key}-tab`}
           hidden={active !== key}

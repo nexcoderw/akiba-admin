@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/shared/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Icon } from "@/components/shared/icon";
-import { PageHeader } from "@/components/shared/page-header";
+import { PageHeader, PageToolbar } from "@/components/shared/page-header";
 import { Pagination } from "@/components/shared/pagination";
 import { StatePanel } from "@/components/shared/state-panel";
 import {
@@ -131,19 +131,23 @@ export function OrganizationList({
         aria-label="Organization registry"
         aria-busy={refreshing}
       >
-        <div className={styles.toolbar}>
-          <p className={styles.summary} role="status">
-            {refreshing ? "Loading current organizations…" : summary}
-          </p>
-          <div className={styles.tools}>
-            <OrganizationSearch term={term} onTermChange={setTerm} />
-            <OrganizationStatusFilter
-              status={query.status}
-              pending={refreshing}
-              onChange={(status) => navigate(status)}
-            />
-          </div>
-        </div>
+        <PageToolbar
+          summary={
+            <p role="status">
+              {refreshing ? "Loading current organizations…" : summary}
+            </p>
+          }
+          tools={
+            <>
+              <OrganizationSearch term={term} onTermChange={setTerm} />
+              <OrganizationStatusFilter
+                status={query.status}
+                pending={refreshing}
+                onChange={(status) => navigate(status)}
+              />
+            </>
+          }
+        />
         {refreshing ? (
           <StatePanel
             kind="loading"

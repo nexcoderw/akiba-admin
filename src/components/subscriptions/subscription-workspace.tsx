@@ -295,7 +295,12 @@ export function SubscriptionOrganizations({
           status: organization.status,
           card: (
             <OrganizationSubscriptionCard
-              organization={organization}
+              organization={{
+                id: organization.id,
+                name: organization.name,
+                slug: organization.slug,
+                status: organization.status,
+              }}
               href={`${current}&organization=${organization.id}`}
             />
           ),

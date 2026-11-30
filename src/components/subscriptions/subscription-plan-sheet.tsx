@@ -7,7 +7,6 @@ import { Form } from "@/components/shared/form";
 import { Icon } from "@/components/shared/icon";
 import { useToast } from "@/components/shared/toast";
 import { saveSubscription } from "@/lib/subscriptions/actions";
-import styles from "./subscription-plan-sheet.module.css";
 
 const copy = {
   create: { title: "Create plan", submit: "Create draft" },
@@ -29,7 +28,6 @@ export function SubscriptionPlanSheet({
   const { title, submit } = copy[operation];
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   function close() {
     setTrigger(null);
@@ -37,11 +35,10 @@ export function SubscriptionPlanSheet({
 
   async function save(data: FormData) {
     setSaving(true);
-    setError(null);
     try {
       const result = await saveSubscription(data);
       if (result !== null) {
-        setError(result);
+        toast.error(result);
         return;
       }
       close();
@@ -60,10 +57,7 @@ export function SubscriptionPlanSheet({
         icon={<Icon name={operation === "save" ? "edit" : "add"} />}
         variant={operation === "create" ? "primary" : "secondary"}
         size={operation === "create" ? "md" : "sm"}
-        onClick={(event) => {
-          setError(null);
-          setTrigger(event.currentTarget);
-        }}
+        onClick={(event) => setTrigger(event.currentTarget)}
       >
         {title}
       </Button>
@@ -93,11 +87,6 @@ export function SubscriptionPlanSheet({
         >
           <Form id={formId} className={className} onSubmitAction={save}>
             {children}
-            {error && (
-              <p className={styles.error} role="alert">
-                {error}
-              </p>
-            )}
           </Form>
         </Dialog>
       )}

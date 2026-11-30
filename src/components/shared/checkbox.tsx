@@ -6,7 +6,7 @@ export type CheckboxProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
   "id" | "type" | "children"
 > &
-  FieldProps & { ref?: Ref<HTMLInputElement> };
+  FieldProps & { compact?: boolean; ref?: Ref<HTMLInputElement> };
 
 export function Checkbox({
   id,
@@ -14,12 +14,17 @@ export function Checkbox({
   hint,
   error,
   className = "",
+  compact = false,
   ref,
   ...props
 }: CheckboxProps) {
   return (
     <div className={styles.field}>
-      <label className={styles.choice} htmlFor={id}>
+      <label
+        className={styles.choice}
+        data-compact={compact || undefined}
+        htmlFor={id}
+      >
         <input
           {...props}
           ref={ref}

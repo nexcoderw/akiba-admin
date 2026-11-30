@@ -138,7 +138,13 @@ export async function saveSubscription(form: FormData): Promise<string | null> {
   if (status === 401) redirect("/login?expired=1&next=%2Fsubscriptions");
   if (status === 200 || status === 201) {
     revalidatePath("/subscriptions");
-    if (mutation?.kind === "create") return null;
+    if (
+      mutation?.kind === "create" ||
+      mutation?.kind === "save" ||
+      mutation?.kind === "createVersion"
+    ) {
+      return null;
+    }
     if (assignment) revalidatePath(destination);
     query.set("result", "saved");
     redirect(`${destination}?${query.toString()}`);

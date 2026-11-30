@@ -41,6 +41,7 @@ export function Dialog({
   title,
   description,
   size = "medium",
+  placement = "center",
   dismissible = true,
   returnFocus,
   onClose,
@@ -49,6 +50,7 @@ export function Dialog({
 }: {
   readonly title: ReactNode;
   readonly description?: ReactNode;
+  readonly placement?: "center" | "right";
   readonly size?: "small" | "medium" | "large";
   /** False while a request is pending, so Escape, backdrop and close cannot abandon it. */
   readonly dismissible?: boolean;
@@ -102,6 +104,7 @@ export function Dialog({
       ref={dialog}
       className={styles.dialog}
       data-size={size}
+      data-placement={placement}
       aria-labelledby={`${id}-title`}
       aria-describedby={description ? `${id}-description` : undefined}
       onCancel={(event) => {

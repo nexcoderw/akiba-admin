@@ -17,6 +17,7 @@ import {
 } from "@/lib/organizations/contracts";
 import { OrganizationSubscriptionCard } from "./organization-subscription-card";
 import { SubscriptionResults } from "./subscription-results";
+import { SubscriptionFeaturePicker } from "./subscription-feature-picker";
 import { SubscriptionNotice } from "./subscription-notice";
 import { SubscriptionPlanCard } from "./subscription-plan-card";
 import { SubscriptionPlanSheet } from "./subscription-plan-sheet";
@@ -131,23 +132,10 @@ export function PlanForm({
         placeholder="Who is this plan for?"
         maxLength={320}
       />
-      <fieldset className={styles.features}>
-        <legend>Included features</legend>
-        {features.map((feature) => (
-          <label key={feature.key}>
-            <input
-              type="checkbox"
-              name="features"
-              value={feature.key}
-              defaultChecked={plan?.featureKeys.includes(feature.key)}
-            />
-            <span>
-              <strong>{feature.name}</strong>
-              <small>{feature.description}</small>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      <SubscriptionFeaturePicker
+        features={features}
+        selected={plan?.featureKeys}
+      />
     </SubscriptionPlanSheet>
   );
 }

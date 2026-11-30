@@ -1,0 +1,123 @@
+.card,
+.header,
+.timeline,
+.event {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.card {
+  gap: var(--space-5);
+  padding: clamp(var(--space-4), 3vw, var(--space-6));
+  border: 1px solid var(--ui-divider);
+  border-radius: var(--radius-panel);
+  background: var(--ui-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.header,
+.event {
+  gap: var(--space-2);
+}
+
+.header h3 {
+  font-size: var(--text-h4);
+}
+
+.header p,
+.dates dt,
+.audit,
+.empty p {
+  color: var(--ui-muted);
+  font-size: var(--text-small);
+}
+
+.timeline {
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  padding-inline-start: var(--space-4);
+  border-inline-start: 1px solid var(--brand-200);
+  list-style: none;
+}
+
+.event {
+  position: relative;
+  padding: var(--space-4);
+  border: 1px solid var(--ui-divider);
+  border-radius: var(--ui-radius);
+  background: var(--ui-subtle);
+  overflow-wrap: anywhere;
+}
+
+.event::before {
+  position: absolute;
+  inset-block-start: var(--space-6);
+  inset-inline-start: calc(-1 * var(--space-4) - 0.25rem - 1px);
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--ui-primary);
+  content: "";
+}
+
+.plan,
+.empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.plan {
+  flex-wrap: wrap;
+}
+
+.plan h4,
+.empty h4 {
+  font-size: var(--text-body);
+}
+
+.plan span {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--ui-accent);
+  color: var(--ui-primary);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+}
+
+.dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.dates dd {
+  margin: 0;
+}
+
+.audit {
+  margin-block-start: var(--space-1);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--ui-divider);
+}
+
+.empty {
+  align-items: flex-start;
+  padding: var(--space-4);
+  border: 1px dashed var(--brand-200);
+  border-radius: var(--ui-radius);
+  background: var(--ui-subtle);
+}
+
+.icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: var(--ui-radius);
+  background: var(--ui-accent);
+  color: var(--ui-primary);
+}

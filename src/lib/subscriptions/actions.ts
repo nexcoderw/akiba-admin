@@ -6,7 +6,13 @@ import { redirect } from "next/navigation";
 import { getAuthConfig } from "../auth/backend.server";
 import { browserOriginAllowed } from "../auth/policy";
 import { getSession } from "../auth/session.server";
-import { pageNumber, SUBSCRIPTIONS_MANAGE, uuid } from "./contracts";
+import {
+  pageNumber,
+  parseSubscriptionImpact,
+  SUBSCRIPTIONS_MANAGE,
+  uuid,
+  type SubscriptionImpact,
+} from "./contracts";
 import {
   subscriptionRequest,
   type SubscriptionRequest,
@@ -45,6 +51,11 @@ function command(form: FormData): Mutation | null {
     const expected = form.get("expectedAssignmentId");
     const effectiveAt = instant(form, "effectiveAt");
     const expiresAt = instant(form, "expiresAt");
+    const confirmation = form.get("confirmationToken");
+    const confirmationToken =
+      typeof confirmation === "string" && /^[a-f0-9]{64}$/u.test(confirmation)
+        ? confirmation
+        : undefined;
     if (
       !uuid(id) ||
       !uuid(planVersionId) ||
@@ -61,6 +72,7 @@ function command(form: FormData): Mutation | null {
         expectedAssignmentId: expected || null,
         effectiveAt,
         expiresAt,
+        confirmationToken,
       },
     };
   }
@@ -114,21 +126,11 @@ export async function saveSubscription(form: FormData): Promise<string> {
   let status = 400;
   if (mutation) {
     try {
-      const config = getAuthConfig();
-      const originAllowed = browserOriginAllowed(
-        new Headers(await headers()),
-        config.adminOrigin,
-        true,
-      );
-      const session = originAllowed ? await getSession() : null;
-      if (session?.kind === "unauthenticated") status = 401;
-      else if (session?.kind === "unavailable") status = 503;
-      else if (
-        session?.kind !== "authenticated" ||
-        !session.session.permissions.includes(SUBSCRIPTIONS_MANAGE)
-      )
-        status = 403;
-      else status = (await subscriptionRequest(mutation)).status;
+      const permission = await mutationAccess();
+      status =
+        permission === 200
+          ? (await subscriptionRequest(mutation)).status
+          : permission;
     } catch {
       status = 503;
     }
@@ -147,8 +149,54 @@ export async function saveSubscription(form: FormData): Promise<string> {
     case 403:
       return "You do not have permission to make this change.";
     case 409:
-      return "The plan or subscription has changed, or a change is already scheduled. Refresh before trying again.";
+      return "The plan, schedule, or teammate access has changed. Refresh and review the impact again.";
     default:
       return "We could not confirm the change. Review the current records before trying again.";
   }
+}
+
+async function mutationAccess(): Promise<number> {
+  const config = getAuthConfig();
+  if (
+    !browserOriginAllowed(
+      new Headers(await headers()),
+      config.adminOrigin,
+      true,
+    )
+  )
+    return 403;
+  const session = await getSession();
+  if (session.kind === "unauthenticated") return 401;
+  if (session.kind === "unavailable") return 503;
+  return session.kind === "authenticated" &&
+    session.session.permissions.includes(SUBSCRIPTIONS_MANAGE)
+    ? 200
+    : 403;
+}
+
+export async function previewSubscriptionImpact(
+  form: FormData,
+): Promise<{ impact: SubscriptionImpact } | { error: string }> {
+  const mutation = command(form);
+  if (!mutation || mutation.kind !== "assign")
+    return { error: "Check the plan and dates before reviewing the impact." };
+  try {
+    if ((await mutationAccess()) !== 200)
+      return { error: "You do not have access to review this assignment." };
+    const response = await subscriptionRequest({ ...mutation, kind: "impact" });
+    if (response.status === 409)
+      return {
+        error: "The subscription or schedule changed. Refresh and try again.",
+      };
+    if (response.status === 400)
+      return {
+        error: "Check the effective and expiry dates before trying again.",
+      };
+    const impact =
+      response.status === 200 ? parseSubscriptionImpact(response.body) : null;
+    if (impact) return { impact };
+  } catch {
+    // Report only the safe error below.
+  }
+  return { error: "We couldn’t confirm the assignment impact. Try again." };
 }

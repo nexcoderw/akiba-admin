@@ -168,3 +168,45 @@ export function parseHistory(value: unknown): History | null {
     hasMore: value.hasMore,
   };
 }
+
+export type SubscriptionImpact = {
+  endsAtExpiry: boolean;
+  memberCount: number;
+  capabilities: string[];
+  teammates: { name: string; capabilityKeys: string[] }[];
+  confirmationToken: string | null;
+};
+
+function impactMember(
+  value: unknown,
+): value is SubscriptionImpact["teammates"][number] {
+  return isRecord(value) && text(value.name, 160) && keys(value.capabilityKeys);
+}
+
+export function parseSubscriptionImpact(
+  value: unknown,
+): SubscriptionImpact | null {
+  if (
+    !isRecord(value) ||
+    typeof value.endsAtExpiry !== "boolean" ||
+    !(value.memberCount === 0 || integer(value.memberCount)) ||
+    !keys(value.capabilities) ||
+    !Array.isArray(value.teammates) ||
+    value.teammates.length > 50 ||
+    value.teammates.length !== Math.min(value.memberCount, 50) ||
+    !value.teammates.every(impactMember) ||
+    !(
+      value.confirmationToken === null ||
+      (typeof value.confirmationToken === "string" &&
+        /^[a-f0-9]{64}$/u.test(value.confirmationToken))
+    )
+  )
+    return null;
+  return {
+    endsAtExpiry: value.endsAtExpiry,
+    memberCount: value.memberCount,
+    capabilities: value.capabilities,
+    teammates: value.teammates,
+    confirmationToken: value.confirmationToken,
+  };
+}

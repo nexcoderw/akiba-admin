@@ -1,91 +1,62 @@
-.workspace {
-  display: grid;
-  gap: 1.5rem;
-  max-inline-size: 68rem;
-  margin-inline: auto;
-}
-
-.intro h1,
-.section h2,
-.card h3,
-.section p {
-  margin: 0;
-}
-
 .section,
 .form,
 .list {
   display: grid;
-  gap: 0.875rem;
+  gap: var(--space-4);
+  min-inline-size: 0;
 }
 
-.section p,
+.card,
+.current,
+.notice {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--ui-divider);
+  border-radius: var(--radius-panel);
+  background: var(--ui-surface);
+  overflow-wrap: anywhere;
+}
+
+.current {
+  border-color: var(--brand-200);
+  background: linear-gradient(150deg, var(--brand-50), var(--ui-surface) 18rem);
+  box-shadow: var(--shadow-panel);
+}
+
+.card p,
+.current p,
 .features small,
 .pagination span {
   color: var(--ui-muted);
 }
 
-.card,
 .notice {
-  display: grid;
-  gap: 0.75rem;
-  min-inline-size: 0;
-  padding: 1rem;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-surface);
-  overflow-wrap: anywhere;
-}
-
-.notice {
-  margin: 0;
   background: var(--ui-accent);
   color: var(--ui-primary);
 }
 
-.card summary,
-.card a {
-  color: var(--ui-primary);
-  font-weight: 600;
-}
-
-.card summary {
-  cursor: pointer;
-}
-
-.card details[open] > summary,
-details.card[open] > summary {
-  margin-block-end: 1rem;
-}
-
-.row,
-.edit,
 .pagination {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
+  font-size: var(--text-small);
 }
 
-.row {
-  justify-content: space-between;
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: start;
+  align-self: flex-start;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
 }
 
-.edit {
-  display: grid;
-  justify-items: start;
-}
-
-.edit details {
-  inline-size: 100%;
-}
-
-.badge {
-  padding: 0.25rem 0.625rem;
-  border-radius: 1rem;
-  background: var(--ui-accent);
-  color: var(--ui-primary);
-  font-size: 0.8125rem;
+.back svg {
+  flex-shrink: 0;
 }
 
 .features {

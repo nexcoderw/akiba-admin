@@ -5,28 +5,10 @@
   min-inline-size: 0;
   container-type: inline-size;
 }
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
-}
 .summary {
-  flex: 1 1 14rem;
-  min-inline-size: 0;
   color: var(--ui-muted);
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
-}
-/* Search and filter sit at the end; an opening search grows leftwards into the free space. */
-.tools {
-  display: flex;
-  flex: 1 1 18rem;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  min-inline-size: 0;
 }
 .grid {
   display: grid;

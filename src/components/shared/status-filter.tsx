@@ -3,36 +3,26 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { IconButton } from "@/components/shared/icon-button";
-import type { OrganizationStatus } from "@/lib/organizations/contracts";
 import { Icon } from "@/components/shared/icon";
-import styles from "./organization-status-filter.module.css";
+import styles from "./status-filter.module.css";
 
-type StatusFilter = {
-  readonly value: OrganizationStatus | undefined;
+export type StatusOption<T extends string> = {
+  readonly value: T;
   readonly label: string;
 };
 
-const filters: readonly StatusFilter[] = [
-  { value: undefined, label: "All" },
-  { value: "PENDING", label: "Pending" },
-  { value: "ACTIVE", label: "Active" },
-  { value: "SUSPENDED", label: "Suspended" },
-  { value: "ARCHIVED", label: "Archived" },
-];
-
-/**
- * Filter icon that discloses the lifecycle statuses. Escape, an outside press or tabbing away
- * closes it; arrow keys move between options and focus returns to the icon after a choice.
- */
-export function OrganizationStatusFilter({
+export function StatusFilter<T extends string>({
+  options,
   status,
-  pending,
+  pending = false,
   onChange,
 }: {
-  readonly status: OrganizationStatus | undefined;
-  readonly pending: boolean;
-  readonly onChange: (status: OrganizationStatus | undefined) => void;
+  readonly options: readonly StatusOption<T>[];
+  readonly status: T | undefined;
+  readonly pending?: boolean;
+  readonly onChange: (status: T | undefined) => void;
 }) {
+  const filters = [{ value: undefined, label: "All" }, ...options];
   const menuId = useId();
   const wrapper = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -58,7 +48,7 @@ export function OrganizationStatusFilter({
     setOpen(false);
     trigger.current?.focus();
   }
-  function choose(value: OrganizationStatus | undefined) {
+  function choose(value: T | undefined) {
     if (pending) return;
     close();
     if (value !== status) onChange(value);
@@ -121,7 +111,7 @@ export function OrganizationStatusFilter({
           id={menuId}
           className={styles.menu}
           role="group"
-          aria-label="Filter by lifecycle status"
+          aria-label="Filter by status"
         >
           <p className={styles.heading} aria-hidden="true">
             Status

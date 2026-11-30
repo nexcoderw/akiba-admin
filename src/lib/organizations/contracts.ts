@@ -16,6 +16,11 @@ export const statusLabels: Record<OrganizationStatus, string> = {
   SUSPENDED: "Suspended",
   ARCHIVED: "Archived",
 };
+export const organizationStatusOptions = organizationStatuses.map((value) => ({
+  value,
+  label: statusLabels[value],
+}));
+
 export interface Organization {
   id: string;
   name: string;

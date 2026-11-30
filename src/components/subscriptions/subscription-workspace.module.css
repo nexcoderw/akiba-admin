@@ -5,21 +5,15 @@
   min-inline-size: 0;
 }
 
-.card,
 .current {
   display: grid;
   gap: var(--space-4);
   min-inline-size: 0;
   padding: var(--space-5);
-  border: 1px solid var(--ui-divider);
+  border: 1px solid var(--brand-200);
   border-radius: var(--radius-panel);
-  background: var(--ui-surface);
+  background: var(--brand-50);
   overflow-wrap: anywhere;
-}
-
-.current {
-  border-color: var(--brand-200);
-  background: linear-gradient(150deg, var(--brand-50), var(--ui-surface) 18rem);
   box-shadow: var(--shadow-panel);
 }
 
@@ -66,8 +60,7 @@
   font-size: var(--text-small);
 }
 
-.dates,
-.fields {
+.dates {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: var(--space-4);
@@ -99,50 +92,14 @@
   gap: var(--space-1);
 }
 
-.card p,
 .scheduled time,
 .dates dt,
-.event p,
 .pagination span {
   color: var(--ui-muted);
 }
 
 .scheduled time,
 .dates dt,
-.pagination,
-.audit {
+.pagination {
   font-size: var(--text-small);
-}
-
-.timeline {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  padding-inline-start: var(--space-4);
-  list-style: none;
-  border-inline-start: 1px solid var(--brand-200);
-}
-
-.event {
-  position: relative;
-  display: grid;
-  gap: var(--space-1);
-  min-inline-size: 0;
-  padding: var(--space-4);
-  border: 1px solid var(--ui-divider);
-  border-radius: var(--ui-radius);
-  background: var(--ui-subtle);
-  overflow-wrap: anywhere;
-}
-
-.event::before {
-  position: absolute;
-  inset-block-start: var(--space-5);
-  inset-inline-start: calc(-1 * var(--space-4) - 0.25rem - 1px);
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  border-radius: var(--radius-pill);
-  background: var(--ui-primary);
-  content: "";
 }

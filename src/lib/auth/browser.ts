@@ -50,10 +50,13 @@ export async function authRequest(
   operation: AuthOperation,
   body?: unknown,
   signal?: AbortSignal,
+  recordActivity = false,
 ) {
   const headers = new Headers({
     Accept: "application/json, application/problem+json",
   });
+  if (operation === "session" && recordActivity)
+    headers.set("x-akiba-session-activity", "1");
   if (body !== undefined) headers.set("Content-Type", "application/json");
   if (needsCsrf(operation)) {
     const csrf = csrfToken();
@@ -117,9 +120,17 @@ export async function authRequest(
   return { status: response.status, data };
 }
 
-export async function readSession(signal?: AbortSignal) {
+export async function readSession(
+  signal?: AbortSignal,
+  recordActivity = false,
+) {
   try {
-    const response = await authRequest("session", undefined, signal);
+    const response = await authRequest(
+      "session",
+      undefined,
+      signal,
+      recordActivity,
+    );
     return sessionResult(response.status, response.data);
   } catch (error: unknown) {
     if (signal?.aborted) throw error;

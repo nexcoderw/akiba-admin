@@ -4,6 +4,7 @@ import { useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/shared/button";
 import { Dialog } from "@/components/shared/dialog";
 import { Form } from "@/components/shared/form";
+import { IconButton } from "@/components/shared/icon-button";
 import { Icon } from "@/components/shared/icon";
 import { useToast } from "@/components/shared/toast";
 import { saveSubscription } from "@/lib/subscriptions/actions";
@@ -52,15 +53,23 @@ export function SubscriptionPlanSheet({
 
   return (
     <>
-      <Button
-        aria-haspopup="dialog"
-        icon={<Icon name={operation === "save" ? "edit" : "add"} />}
-        variant={operation === "create" ? "primary" : "secondary"}
-        size={operation === "create" ? "md" : "sm"}
-        onClick={(event) => setTrigger(event.currentTarget)}
-      >
-        {title}
-      </Button>
+      {operation === "create" ? (
+        <Button
+          aria-haspopup="dialog"
+          icon={<Icon name="add" />}
+          onClick={(event) => setTrigger(event.currentTarget)}
+        >
+          {title}
+        </Button>
+      ) : (
+        <IconButton
+          aria-haspopup="dialog"
+          icon={operation === "save" ? "edit" : "add"}
+          label={title}
+          variant="outline"
+          onClick={(event) => setTrigger(event.currentTarget)}
+        />
+      )}
       {trigger && (
         <Dialog
           title={title}

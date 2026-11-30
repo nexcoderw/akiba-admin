@@ -31,10 +31,9 @@ export function SegmentedTabList<Key extends string>({
 
   useLayoutEffect(() => {
     const navigation = navigationRef.current;
-    const tab = navigation?.querySelector<HTMLElement>(
-      '[aria-selected="true"]',
-    );
-    if (!navigation || !tab) return;
+    if (!navigation) return;
+    const tab = navigation.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!tab) return;
 
     const place = () => {
       navigation.style.setProperty("--pill-x", `${tab.offsetLeft}px`);
@@ -45,9 +44,9 @@ export function SegmentedTabList<Key extends string>({
     };
 
     place();
-    const frame = requestAnimationFrame(() =>
-      navigation.setAttribute("data-ready", ""),
-    );
+    const frame = requestAnimationFrame(() => {
+      navigation.setAttribute("data-ready", "");
+    });
     const observer = new ResizeObserver(place);
     observer.observe(navigation);
     for (const button of navigation.querySelectorAll("button")) {
@@ -60,7 +59,9 @@ export function SegmentedTabList<Key extends string>({
   }, [active, tabs.length]);
 
   function move(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
 
     const buttons = Array.from(
       navigationRef.current?.querySelectorAll<HTMLButtonElement>(

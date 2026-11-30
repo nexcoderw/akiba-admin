@@ -8,7 +8,7 @@ import {
   type FormEvent,
   type FormHTMLAttributes,
 } from "react";
-import styles from "./form.module.css";
+import { useToast } from "./toast";
 
 const SubmissionContext = createContext(false);
 
@@ -35,7 +35,7 @@ export function Form({
 }: FormProps) {
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const toast = useToast();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,14 +46,13 @@ export function Form({
         ? event.nativeEvent.submitter
         : null;
     submitting.current = true;
-    setFailed(false);
     try {
       const data = new FormData(form, submitter);
       setPending(true);
       await onSubmitAction(data);
     } catch (error: unknown) {
-      setFailed(true);
-      onErrorAction?.(error);
+      if (onErrorAction) onErrorAction(error);
+      else toast.error(errorMessage);
     } finally {
       submitting.current = false;
       setPending(false);
@@ -69,11 +68,6 @@ export function Form({
         aria-busy={pending || props["aria-busy"]}
       >
         {children}
-        {failed && (
-          <p className={styles.error} role="alert">
-            {errorMessage}
-          </p>
-        )}
       </form>
     </SubmissionContext>
   );

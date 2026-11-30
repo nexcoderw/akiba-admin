@@ -2,9 +2,11 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { LoadingState } from "@/components/shared/loading-state";
+import { OrganizationSubscriptionDialog } from "@/components/subscriptions/organization-subscription-dialog";
 import { SubscriptionNotice } from "@/components/subscriptions/subscription-notice";
 import { SubscriptionTabs } from "@/components/subscriptions/subscription-tabs";
 import {
+  OrganizationSubscription,
   PlanCatalog,
   PlanForm,
   SubscriptionOrganizations,
@@ -15,19 +17,64 @@ import {
   ORGANIZATIONS_READ,
   type SearchParams,
 } from "@/lib/organizations/contracts";
-import { listOrganizations } from "@/lib/organizations/organizations.server";
+import {
+  getOrganization,
+  listOrganizations,
+} from "@/lib/organizations/organizations.server";
 import {
   pageNumber,
   SUBSCRIPTIONS_MANAGE,
   SUBSCRIPTIONS_READ,
   uuid,
 } from "@/lib/subscriptions/contracts";
-import { readCatalog } from "@/lib/subscriptions/subscriptions.server";
+import {
+  readCatalog,
+  readSubscriptionHistory,
+} from "@/lib/subscriptions/subscriptions.server";
 
 export const metadata: Metadata = { title: "Subscriptions · Akiba" };
 export const instant = false;
 
 const description = "Manage subscription plans and organization assignments.";
+
+async function SubscriptionDetails({
+  id,
+  base,
+  historyPage,
+  planPage,
+  canManage,
+}: {
+  id: string;
+  base: string;
+  historyPage: number;
+  planPage: number;
+  canManage: boolean;
+}) {
+  const [organization, history, catalog] = await Promise.all([
+    getOrganization(id),
+    readSubscriptionHistory(id, historyPage),
+    readCatalog(planPage, true),
+  ]);
+  if (organization.kind !== "success" || !history) {
+    return (
+      <SubscriptionNotice>
+        We couldn’t load this organization’s subscription. Close the dialog and
+        try again.
+      </SubscriptionNotice>
+    );
+  }
+  return (
+    <OrganizationSubscription
+      organization={organization.data}
+      history={history}
+      catalog={catalog}
+      canManage={canManage}
+      page={historyPage}
+      planPage={planPage}
+      base={base}
+    />
+  );
+}
 
 async function Workspace({
   searchParams,
@@ -60,6 +107,28 @@ async function Workspace({
       : null,
   ]);
   const canManage = session.session.permissions.includes(SUBSCRIPTIONS_MANAGE);
+  const selected =
+    canReadOrganizations &&
+    params.tab === "organizations" &&
+    uuid(params.organization)
+      ? params.organization
+      : null;
+  const closeParams = new URLSearchParams({
+    tab: "organizations",
+    page: String(page),
+  });
+  if (cursor) closeParams.set("orgCursor", cursor);
+  const closeHref = `/subscriptions?${closeParams.toString()}`;
+  const historyPage = pageNumber(params.history);
+  const planPage = pageNumber(params.plans);
+  const detailParams = new URLSearchParams(closeParams);
+  if (selected) detailParams.set("organization", selected);
+  if (planPage > 1) detailParams.set("plans", String(planPage));
+  if (historyPage > 1) detailParams.set("history", String(historyPage));
+  const organizationName =
+    organizations?.kind === "success"
+      ? organizations.data.items.find(({ id }) => id === selected)?.name
+      : undefined;
   return (
     <SubscriptionPage
       title="Subscriptions"
@@ -91,7 +160,7 @@ async function Workspace({
             <SubscriptionOrganizations
               organizations={organizations.data}
               page={page}
-              hasCursor={Boolean(cursor)}
+              cursor={cursor}
             />
           ) : canReadOrganizations ? (
             <SubscriptionNotice tab="organizations">
@@ -100,6 +169,23 @@ async function Workspace({
           ) : undefined
         }
       />
+      {selected && (
+        <OrganizationSubscriptionDialog
+          key={selected}
+          title={organizationName ?? "Organization subscription"}
+          closeHref={closeHref}
+        >
+          <Suspense fallback={<LoadingState phase="workspace" />}>
+            <SubscriptionDetails
+              id={selected}
+              base={`/subscriptions?${detailParams.toString()}`}
+              historyPage={historyPage}
+              planPage={planPage}
+              canManage={canManage}
+            />
+          </Suspense>
+        </OrganizationSubscriptionDialog>
+      )}
     </SubscriptionPage>
   );
 }

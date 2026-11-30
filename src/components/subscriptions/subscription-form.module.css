@@ -1,9 +1,3 @@
-.error {
-  padding-block: 0.5rem;
-  color: var(--ui-danger);
-  overflow-wrap: anywhere;
-}
-
 .impact {
   display: grid;
   gap: 0.5rem;

@@ -42,6 +42,14 @@
   overflow-wrap: anywhere;
 }
 
+.choice[data-compact] {
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
+
 .choiceInput {
   flex: 0 0 auto;
   inline-size: 1.125rem;
@@ -49,6 +57,10 @@
   margin-block-start: 0.125rem;
   accent-color: var(--ui-primary);
   cursor: pointer;
+}
+
+.choice[data-compact] .choiceInput {
+  margin-block-start: 0;
 }
 
 .choiceInput:focus-visible {

@@ -153,6 +153,7 @@
 
 /* ---------- Light sweep ---------- */
 .shine {
+  display: var(--button-shine-display, block);
   position: absolute;
   inset: 0;
   z-index: 0;

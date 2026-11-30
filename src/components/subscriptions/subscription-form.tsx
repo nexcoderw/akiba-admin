@@ -2,7 +2,8 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/shared/button";
-import { Form } from "@/components/shared/form";
+import { IconButton } from "@/components/shared/icon-button";
+import { Form, useSubmissionPending } from "@/components/shared/form";
 import { useToast } from "@/components/shared/toast";
 import {
   previewSubscriptionImpact,
@@ -128,5 +129,20 @@ export function SubscriptionForm({
         </div>
       )}
     </Form>
+  );
+}
+
+export function SubscriptionPublishButton() {
+  const pending = useSubmissionPending();
+
+  return (
+    <IconButton
+      type="submit"
+      icon={pending ? "refresh" : "check"}
+      label={pending ? "Publishing plan" : "Publish saved draft"}
+      variant="outline"
+      aria-busy={pending}
+      disabled={pending}
+    />
   );
 }

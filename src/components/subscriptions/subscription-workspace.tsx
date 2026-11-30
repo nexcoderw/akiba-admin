@@ -379,7 +379,7 @@ export function OrganizationSubscription({
           <div className={styles.card}>
             <h3>Assign a plan</h3>
             {catalog.versions.length ? (
-              <SubscriptionForm className={styles.form}>
+              <SubscriptionForm className={styles.form} reviewAssignment>
                 <input type="hidden" name="operation" value="assign" />
                 <input type="hidden" name="id" value={organization.id} />
                 <input
@@ -414,9 +414,6 @@ export function OrganizationSubscription({
                   type="datetime-local"
                   hint="Kigali time. Leave blank for no expiry."
                 />
-                <div>
-                  <Button type="submit">Save assignment</Button>
-                </div>
               </SubscriptionForm>
             ) : (
               <p>There are no published plan versions on this page.</p>

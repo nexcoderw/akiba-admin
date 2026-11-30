@@ -45,8 +45,7 @@
   color: var(--ui-primary);
 }
 
-.planIdentity h4,
-.noPlan {
+.planIdentity h4 {
   font-size: var(--text-h3);
   font-weight: 700;
 }
@@ -67,7 +66,7 @@
 }
 
 .dates,
-.scheduled {
+.dates ~ .scheduled {
   margin: 0;
   padding-block-start: var(--space-4);
   border-block-start: 1px solid var(--ui-divider);

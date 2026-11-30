@@ -1,14 +1,19 @@
 .grid {
+  --card-gap: var(--space-4);
+  --five-column-width: calc((100% - 4 * var(--card-gap)) / 5);
+
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-  gap: var(--space-4);
-  align-items: start;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(11rem, var(--five-column-width))), 1fr)
+  );
+  gap: var(--card-gap);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .grid > li {
+  display: grid;
   min-inline-size: 0;
-  align-self: stretch;
 }

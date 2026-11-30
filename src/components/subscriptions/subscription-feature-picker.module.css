@@ -29,12 +29,6 @@
   min-inline-size: 0;
   max-inline-size: 100%;
   padding-inline: var(--space-3);
-  border-radius: var(--ui-radius);
-  background: var(--ui-subtle);
-}
-
-.item:has(:checked) {
-  background: var(--brand-50);
 }
 
 .description {
@@ -72,10 +66,6 @@
 }
 
 @media (hover: hover) {
-  .item:hover {
-    background: var(--ui-accent);
-  }
-
   .options:has(.item:hover) .item:not(:hover) .description {
     visibility: hidden;
   }

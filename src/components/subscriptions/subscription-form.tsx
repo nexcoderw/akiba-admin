@@ -104,9 +104,11 @@ export function SubscriptionForm({
     if (impact?.confirmationToken)
       data.set("confirmationToken", impact.confirmationToken);
     const result = await saveSubscription(data);
-    if (result !== null) toast.error(result);
-    else
+    if (result !== null) {
+      toast.error(result);
+    } else {
       toast.success(reviewAssignment ? "Plan assigned." : "Plan published.");
+    }
     if (reviewAssignment) clearImpact();
   }
 

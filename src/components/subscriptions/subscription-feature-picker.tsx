@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Checkbox } from "@/components/shared/checkbox";
 import type { Feature } from "@/lib/subscriptions/contracts";
 import styles from "./subscription-feature-picker.module.css";
 
@@ -20,28 +21,25 @@ export function SubscriptionFeaturePicker({
       ) : (
         <ul className={styles.options} role="list">
           {features.map(({ key, name, description }, index) => {
-            const nameId = `${id}-${index}-name`;
-            const descriptionId = `${id}-${index}-description`;
+            const checkboxId = `${id}-feature-${index}`;
+            const descriptionId = `${checkboxId}-description`;
 
             return (
-              <li key={key}>
-                <label className={styles.option}>
-                  <span className={styles.copy}>
-                    <strong id={nameId}>{name}</strong>
-                    {description && (
-                      <span id={descriptionId}>{description}</span>
-                    )}
+              <li key={key} className={styles.item}>
+                <Checkbox
+                  id={checkboxId}
+                  label={name}
+                  name="features"
+                  value={key}
+                  compact
+                  defaultChecked={selectedKeys.has(key)}
+                  aria-describedby={description ? descriptionId : undefined}
+                />
+                {description && (
+                  <span className={styles.description} id={descriptionId}>
+                    {description}
                   </span>
-                  <input
-                    className={styles.checkbox}
-                    type="checkbox"
-                    name="features"
-                    value={key}
-                    defaultChecked={selectedKeys.has(key)}
-                    aria-labelledby={nameId}
-                    aria-describedby={description ? descriptionId : undefined}
-                  />
-                </label>
+                )}
               </li>
             );
           })}

@@ -3,3 +3,19 @@
   color: var(--ui-danger);
   overflow-wrap: anywhere;
 }
+
+.impact {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.875rem;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-accent);
+  overflow-wrap: anywhere;
+}
+
+.impact h4,
+.impact ul,
+.impact p {
+  margin: 0;
+}

@@ -1,13 +1,12 @@
-.grid {
-  --card-gap: var(--space-4);
-  --five-column-width: calc((100% - 4 * var(--card-gap)) / 5);
+.layout {
+  container: subscription-results / inline-size;
+  min-inline-size: 0;
+}
 
+.grid {
   display: grid;
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(min(100%, max(11rem, var(--five-column-width))), 1fr)
-  );
-  gap: var(--card-gap);
+  grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -16,4 +15,28 @@
 .grid > li {
   display: grid;
   min-inline-size: 0;
+}
+
+@container subscription-results (min-width: 23rem) {
+  .grid {
+    --columns: 2;
+  }
+}
+
+@container subscription-results (min-width: 35rem) {
+  .grid {
+    --columns: 3;
+  }
+}
+
+@container subscription-results (min-width: 47rem) {
+  .grid {
+    --columns: 4;
+  }
+}
+
+@container subscription-results (min-width: 59rem) {
+  .grid {
+    --columns: 5;
+  }
 }

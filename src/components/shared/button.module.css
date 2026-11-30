@@ -293,16 +293,6 @@
   animation: shake 400ms var(--motion-ease) 1;
 }
 
-.error {
-  display: block;
-  margin-block-start: 0.5rem;
-  padding-inline: 1rem;
-  color: var(--ui-danger);
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  animation: error-in 280ms var(--motion-ease) both;
-}
-
 /* ---------- Keyframes ---------- */
 @keyframes orbit {
   to {
@@ -335,17 +325,6 @@
   }
   80% {
     translate: 2px;
-  }
-}
-
-@keyframes error-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 

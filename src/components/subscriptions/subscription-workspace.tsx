@@ -1,10 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { OrganizationStatusBadge } from "@/components/organizations/organization-status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Icon } from "@/components/shared/icon";
 import { Input } from "@/components/shared/input";
-import { Select } from "@/components/shared/select";
-import { OrganizationStatusBadge } from "@/components/organizations/organization-status-badge";
 import { PageHeader } from "@/components/shared/page-header";
 import type {
   Catalog,
@@ -16,7 +15,11 @@ import {
   type Organization,
   type OrganizationPage,
 } from "@/lib/organizations/contracts";
+import { OrganizationAssignmentHistory } from "./organization-assignment-history";
+import { OrganizationPlanAssignment } from "./organization-plan-assignment";
 import { OrganizationSubscriptionCard } from "./organization-subscription-card";
+import { OrganizationSubscriptionTabs } from "./organization-subscription-tabs";
+import { formatSubscriptionDate } from "./subscription-date";
 import { SubscriptionResults } from "./subscription-results";
 import { SubscriptionFeaturePicker } from "./subscription-feature-picker";
 import { SubscriptionNotice } from "./subscription-notice";
@@ -350,16 +353,6 @@ export function SubscriptionOrganizations({
   );
 }
 
-const dateFormatter = new Intl.DateTimeFormat("en-RW", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Africa/Kigali",
-});
-
-function date(value: string) {
-  return dateFormatter.format(new Date(value));
-}
-
 export function OrganizationSubscription({
   organization,
   history,
@@ -411,7 +404,7 @@ export function OrganizationSubscription({
                 <dt>Effective (Kigali)</dt>
                 <dd>
                   <time dateTime={history.current.effectiveAt}>
-                    {date(history.current.effectiveAt)}
+                    {formatSubscriptionDate(history.current.effectiveAt)}
                   </time>
                 </dd>
               </div>
@@ -420,7 +413,7 @@ export function OrganizationSubscription({
                 <dd>
                   {history.current.expiresAt ? (
                     <time dateTime={history.current.expiresAt}>
-                      {date(history.current.expiresAt)}
+                      {formatSubscriptionDate(history.current.expiresAt)}
                     </time>
                   ) : (
                     "No expiry"
@@ -452,111 +445,49 @@ export function OrganizationSubscription({
               {history.scheduled.name} · Version {history.scheduled.version}
             </p>
             <time dateTime={history.scheduled.effectiveAt}>
-              {date(history.scheduled.effectiveAt)} Kigali time
+              {formatSubscriptionDate(history.scheduled.effectiveAt)} Kigali
+              time
             </time>
           </div>
         )}
       </section>
-      {canAssign && !catalog && (
-        <SubscriptionNotice>
-          We couldn’t load the published plan versions. Refresh to try again.
-        </SubscriptionNotice>
-      )}
-      {canAssign && catalog && (
-        <section className={styles.card}>
-          <h3>Assign a plan</h3>
-          {catalog.versions.length ? (
-            <SubscriptionForm className={styles.form} reviewAssignment>
-              <input type="hidden" name="operation" value="assign" />
-              <input type="hidden" name="id" value={organization.id} />
-              <input
-                type="hidden"
-                name="expectedAssignmentId"
-                value={history.latestAssignmentId ?? ""}
+      <OrganizationSubscriptionTabs
+        assignment={
+          canAssign ? (
+            <OrganizationPlanAssignment
+              organizationId={organization.id}
+              latestAssignmentId={history.latestAssignmentId}
+              catalog={catalog}
+              pagination={
+                catalog && (
+                  <Pagination
+                    base={base}
+                    param="plans"
+                    inDialog
+                    page={planPage}
+                    hasMore={catalog.hasMore}
+                  />
+                )
+              }
+            />
+          ) : undefined
+        }
+        history={
+          <OrganizationAssignmentHistory
+            assignments={history.history}
+            audit={history.audit}
+            pagination={
+              <Pagination
+                base={base}
+                param="history"
+                page={page}
+                hasMore={history.hasMore}
+                inDialog
               />
-              <Select
-                id="subscription-plan"
-                label="Published plan version"
-                name="planVersionId"
-                placeholder="Select a plan version"
-                options={catalog.versions.map((plan) => ({
-                  value: plan.id,
-                  label: `${plan.name} (${plan.slug}) · Version ${plan.version}`,
-                }))}
-                required
-              />
-              <div className={styles.fields}>
-                <Input
-                  id="subscription-start"
-                  label="Starts at"
-                  name="effectiveAt"
-                  type="datetime-local"
-                  hint="Kigali time. Leave blank to start immediately."
-                />
-                <Input
-                  id="subscription-end"
-                  label="Expires at"
-                  name="expiresAt"
-                  type="datetime-local"
-                  hint="Kigali time. Leave blank for no expiry."
-                />
-              </div>
-            </SubscriptionForm>
-          ) : (
-            <p>There are no published plan versions on this page.</p>
-          )}
-          <Pagination
-            base={base}
-            param="plans"
-            inDialog
-            page={planPage}
-            hasMore={catalog.hasMore}
+            }
           />
-        </section>
-      )}
-      <section className={styles.section}>
-        <h3>Assignment history</h3>
-        {history.history.length === 0 ? (
-          <EmptyState
-            icon="audit"
-            title="No assignments recorded"
-            description="Plan assignments will appear here with their effective dates."
-          />
-        ) : (
-          <ul className={styles.timeline} role="list">
-            {history.history.map((assignment) => {
-              const event = history.audit.find(
-                ({ assignmentId }) => assignmentId === assignment.id,
-              );
-              return (
-                <li className={styles.event} key={assignment.id}>
-                  <h4>
-                    {assignment.name} · Version {assignment.version}
-                  </h4>
-                  <p>
-                    Effective {date(assignment.effectiveAt)}
-                    {assignment.expiresAt &&
-                      ` · Expires ${date(assignment.expiresAt)}`}
-                  </p>
-                  {event && (
-                    <p className={styles.audit}>
-                      Assigned {date(event.createdAt)} by platform staff{" "}
-                      {event.actorPlatformStaffId}
-                    </p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <Pagination
-          base={base}
-          param="history"
-          page={page}
-          hasMore={history.hasMore}
-          inDialog
-        />
-      </section>
+        }
+      />
     </div>
   );
 }

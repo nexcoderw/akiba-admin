@@ -1,0 +1,15 @@
+.layout {
+  display: grid;
+  gap: var(--space-6);
+  min-inline-size: 0;
+}
+
+.panel {
+  min-inline-size: 0;
+  border-radius: var(--ui-radius);
+}
+
+.panel:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}

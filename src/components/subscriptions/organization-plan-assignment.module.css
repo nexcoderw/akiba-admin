@@ -1,0 +1,61 @@
+.card,
+.header,
+.form {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.card,
+.form {
+  gap: var(--space-5);
+}
+
+.card {
+  padding: clamp(var(--space-4), 3vw, var(--space-6));
+  border: 1px solid var(--ui-divider);
+  border-radius: var(--radius-panel);
+  background: var(--ui-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.header {
+  gap: var(--space-1);
+}
+
+.header h3 {
+  font-size: var(--text-h4);
+}
+
+.header p,
+.empty,
+.schedule legend span {
+  color: var(--ui-muted);
+  font-size: var(--text-small);
+}
+
+.schedule {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.schedule legend {
+  margin-block-end: var(--space-2);
+  padding: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.schedule legend span {
+  font-weight: var(--weight-regular);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--ui-divider);
+  border-radius: var(--ui-radius);
+  background: var(--ui-subtle);
+}

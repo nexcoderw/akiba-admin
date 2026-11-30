@@ -1,15 +1,10 @@
 "use client";
 
-import {
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/shared/button";
 import { Dialog } from "@/components/shared/dialog";
 import { Icon } from "@/components/shared/icon";
+import { SegmentedTabList } from "@/components/shared/segmented-tab-list";
 import { lifecycleAvailability } from "@/lib/organizations/lifecycle";
 import { OWNER_PERMISSIONS } from "@/lib/organizations/owner-invitations";
 import type { Organization } from "@/lib/organizations/contracts";
@@ -36,9 +31,6 @@ export function OrganizationDetails({
   const id = useId();
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<"details" | "owner">("details");
-  const navigationRef = useRef<HTMLDivElement>(null);
-  const detailsTab = useRef<HTMLButtonElement>(null);
-  const ownerTab = useRef<HTMLButtonElement>(null);
   const canReadOwner = permissions.includes(OWNER_PERMISSIONS.read);
   const ownerSelected = canReadOwner && tab === "owner";
   const lifecycle = lifecycleAvailability(organization.status, permissions);
@@ -57,60 +49,6 @@ export function OrganizationDetails({
       Edit
     </Button>
   ) : null;
-
-  function moveTabFocus(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
-      return;
-    }
-    const first = detailsTab.current;
-    const last = canReadOwner ? ownerTab.current : first;
-    switch (event.key) {
-      case "Home":
-        first?.focus();
-        break;
-      case "End":
-        last?.focus();
-        break;
-      case "ArrowLeft":
-      case "ArrowRight":
-        (event.currentTarget === first ? last : first)?.focus();
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
-  }
-
-  // Slides one shared pill under the active tab. Positions are written straight
-  // to CSS variables, so there is no extra render and no layout flash.
-  useLayoutEffect(() => {
-    const navigation = navigationRef.current;
-    if (!navigation) return;
-
-    function place() {
-      const active = navigation?.querySelector<HTMLElement>(
-        '[aria-selected="true"]',
-      );
-      if (!navigation || !active) return;
-      navigation.style.setProperty("--pill-x", `${active.offsetLeft}px`);
-      navigation.style.setProperty("--pill-y", `${active.offsetTop}px`);
-      navigation.style.setProperty("--pill-w", `${active.offsetWidth}px`);
-      navigation.style.setProperty("--pill-h", `${active.offsetHeight}px`);
-      navigation.setAttribute("data-placed", "");
-    }
-
-    place();
-    // Enable the slide only after the first placement, so it doesn't animate in from 0.
-    const frame = requestAnimationFrame(() =>
-      navigation.setAttribute("data-ready", ""),
-    );
-    const observer = new ResizeObserver(place);
-    observer.observe(navigation);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-    };
-  }, [ownerSelected]);
 
   return (
     <Dialog
@@ -143,52 +81,30 @@ export function OrganizationDetails({
       }
     >
       <div className={styles.details}>
-        <div
-          ref={navigationRef}
-          className={styles.navigation}
-          role="tablist"
-          aria-label="Organization views"
-        >
-          <span className={styles.pill} aria-hidden="true" />
-          <button
-            ref={detailsTab}
-            id={`${id}-details-tab`}
-            type="button"
-            className={styles.tab}
-            role="tab"
-            aria-selected={!ownerSelected}
-            aria-controls={`${id}-details`}
-            tabIndex={ownerSelected ? -1 : 0}
-            disabled={busy}
-            onClick={() => setTab("details")}
-            onKeyDown={moveTabFocus}
-            data-autofocus
-          >
-            <Icon name="building" size={18} />
-            <span>Organization details</span>
-          </button>
-          <button
-            ref={ownerTab}
-            id={`${id}-owner-tab`}
-            type="button"
-            className={styles.tab}
-            role="tab"
-            aria-selected={ownerSelected}
-            aria-controls={`${id}-owner`}
-            tabIndex={ownerSelected ? 0 : -1}
-            disabled={busy || !canReadOwner}
-            title={
-              canReadOwner
+        <SegmentedTabList<"details" | "owner">
+          id={id}
+          label="Organization views"
+          active={ownerSelected ? "owner" : "details"}
+          onSelect={setTab}
+          autoFocus
+          tabs={[
+            {
+              key: "details",
+              label: "Organization details",
+              icon: "building",
+              disabled: busy,
+            },
+            {
+              key: "owner",
+              label: "Organization owner",
+              icon: "users",
+              disabled: busy || !canReadOwner,
+              title: canReadOwner
                 ? undefined
-                : "You don't have permission to view owner invitations."
-            }
-            onClick={() => setTab("owner")}
-            onKeyDown={moveTabFocus}
-          >
-            <Icon name="users" size={18} />
-            <span>Organization owner</span>
-          </button>
-        </div>
+                : "You don't have permission to view owner invitations.",
+            },
+          ]}
+        />
         <section
           id={`${id}-details`}
           role="tabpanel"

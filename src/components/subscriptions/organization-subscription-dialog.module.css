@@ -11,6 +11,10 @@
 }
 
 .body {
+  --field-focus-background: var(--ui-focus);
+  --field-invalid-focus-background: var(--ui-danger);
+  --button-shine-display: none;
+
   min-block-size: min(26rem, 50dvh);
   min-inline-size: 0;
 }

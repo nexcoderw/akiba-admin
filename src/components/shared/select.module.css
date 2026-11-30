@@ -23,13 +23,16 @@
   inset: -2px;
   z-index: 0;
   border-radius: var(--radius-pill);
-  background: conic-gradient(
-    from var(--select-angle),
-    var(--brand-700),
-    var(--brand-300),
-    var(--brand-500),
-    var(--brand-200),
-    var(--brand-700)
+  background: var(
+    --field-focus-background,
+    conic-gradient(
+      from var(--select-angle),
+      var(--brand-700),
+      var(--brand-300),
+      var(--brand-500),
+      var(--brand-200),
+      var(--brand-700)
+    )
   );
   opacity: 0;
   transform: scale(0.985);
@@ -212,13 +215,16 @@
 
 /* ---------- Error state ---------- */
 .control[data-invalid] .glow {
-  background: conic-gradient(
-    from var(--select-angle),
-    var(--ui-danger),
-    var(--ui-danger-hover),
-    var(--ui-danger),
-    var(--ui-danger-hover),
-    var(--ui-danger)
+  background: var(
+    --field-invalid-focus-background,
+    conic-gradient(
+      from var(--select-angle),
+      var(--ui-danger),
+      var(--ui-danger-hover),
+      var(--ui-danger),
+      var(--ui-danger-hover),
+      var(--ui-danger)
+    )
   );
 }
 

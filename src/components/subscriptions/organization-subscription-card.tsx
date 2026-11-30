@@ -7,8 +7,10 @@ import styles from "./organization-subscription-card.module.css";
 
 export function OrganizationSubscriptionCard({
   organization,
+  href,
 }: {
   organization: Organization;
+  href: string;
 }) {
   const titleId = `subscription-organization-${organization.id}`;
   return (
@@ -26,11 +28,16 @@ export function OrganizationSubscriptionCard({
       </div>
       <Link
         className={styles.link}
-        href={`/subscriptions/organizations/${organization.id}`}
+        href={href}
         aria-label={`View subscription for ${organization.name}`}
+        aria-haspopup="dialog"
         prefetch={false}
+        scroll={false}
       >
-        View subscription <Icon name="arrow-right" size={17} />
+        View subscription
+        <span className={styles.arrow}>
+          <Icon name="arrow-right" size={17} />
+        </span>
       </Link>
     </article>
   );

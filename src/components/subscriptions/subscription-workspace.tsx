@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
-import { Icon } from "@/components/shared/icon";
 import { Input } from "@/components/shared/input";
 import { PageHeader } from "@/components/shared/page-header";
 import type {
@@ -50,23 +49,41 @@ function Pagination({
   hasMore,
   base,
   param = "page",
+  inDialog = false,
 }: {
   page: number;
   hasMore: boolean;
   base: string;
   param?: string;
+  inDialog?: boolean;
 }) {
   if (page === 1 && !hasMore) return null;
+  const [pathname, search] = base.split("?");
+  function href(target: number) {
+    const params = new URLSearchParams(search);
+    params.set(param, String(target));
+    return `${pathname}?${params.toString()}`;
+  }
   return (
     <nav className={styles.pagination} aria-label="Pagination">
       {page > 1 && (
-        <Link href={`${base}?${param}=${page - 1}`} prefetch={false}>
+        <Link
+          href={href(page - 1)}
+          prefetch={false}
+          scroll={!inDialog}
+          replace={inDialog}
+        >
           Previous
         </Link>
       )}
       <span>Page {page}</span>
       {hasMore && page < 9999 && (
-        <Link href={`${base}?${param}=${page + 1}`} prefetch={false}>
+        <Link
+          href={href(page + 1)}
+          prefetch={false}
+          scroll={!inDialog}
+          replace={inDialog}
+        >
           Next
         </Link>
       )}
@@ -251,13 +268,14 @@ export function PlanCatalog({
 export function SubscriptionOrganizations({
   organizations,
   page,
-  hasCursor,
+  cursor,
 }: {
   organizations: OrganizationPage;
   page: number;
-  hasCursor: boolean;
+  cursor?: string;
 }) {
   const base = `/subscriptions?tab=organizations&page=${page}`;
+  const current = cursor ? `${base}&orgCursor=${cursor}` : base;
   return (
     <section
       className={styles.section}
@@ -275,22 +293,27 @@ export function SubscriptionOrganizations({
           name: organization.name,
           slug: organization.slug,
           status: organization.status,
-          card: <OrganizationSubscriptionCard organization={organization} />,
+          card: (
+            <OrganizationSubscriptionCard
+              organization={organization}
+              href={`${current}&organization=${organization.id}`}
+            />
+          ),
         }))}
         empty={
           <EmptyState
             title={
-              hasCursor
+              cursor
                 ? "No organizations on this page"
                 : "No organizations to manage yet"
             }
             description={
-              hasCursor
+              cursor
                 ? "Return to the first page to browse organizations."
                 : "Organizations appear here after registration."
             }
           >
-            {!hasCursor && (
+            {!cursor && (
               <Link href="/organizations" prefetch={false}>
                 Go to Organizations
               </Link>
@@ -298,9 +321,9 @@ export function SubscriptionOrganizations({
           </EmptyState>
         }
       />
-      {(hasCursor || organizations.nextCursor) && (
+      {(cursor || organizations.nextCursor) && (
         <nav className={styles.pagination} aria-label="Organization pages">
-          {hasCursor && (
+          {cursor && (
             <Link href={base} prefetch={false}>
               First page
             </Link>
@@ -336,6 +359,7 @@ export function OrganizationSubscription({
   canManage,
   page,
   planPage,
+  base,
 }: {
   organization: Organization;
   history: History;
@@ -343,22 +367,15 @@ export function OrganizationSubscription({
   canManage: boolean;
   page: number;
   planPage: number;
+  base: string;
 }) {
-  const base = `/subscriptions/organizations/${organization.id}`;
   const featureNames = new Map(
     catalog?.features.map(({ key, name }) => [key, name]),
   );
   const assignable =
     organization.status === "PENDING" || organization.status === "ACTIVE";
   return (
-    <>
-      <Link
-        className={styles.back}
-        href="/subscriptions?tab=organizations"
-        prefetch={false}
-      >
-        <Icon name="arrow-left" size={18} /> Back to organization subscriptions
-      </Link>
+    <div className={styles.section}>
       {organization.status !== "ACTIVE" && (
         <SubscriptionNotice tone="warning">
           Plan features become available when the organization is active.
@@ -447,6 +464,7 @@ export function OrganizationSubscription({
             <Pagination
               base={base}
               param="plans"
+              inDialog
               page={planPage}
               hasMore={catalog.hasMore}
             />
@@ -487,8 +505,14 @@ export function OrganizationSubscription({
             );
           })}
         </ul>
-        <Pagination base={base} page={page} hasMore={history.hasMore} />
+        <Pagination
+          base={base}
+          param="history"
+          page={page}
+          hasMore={history.hasMore}
+          inDialog
+        />
       </section>
-    </>
+    </div>
   );
 }

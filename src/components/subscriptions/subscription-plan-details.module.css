@@ -1,0 +1,26 @@
+.trigger {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.trigger::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-panel);
+  content: "";
+}
+
+.trigger:hover {
+  color: var(--ui-primary);
+}
+
+.trigger:focus-visible::after {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}

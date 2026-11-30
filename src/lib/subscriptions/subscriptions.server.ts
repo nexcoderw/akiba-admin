@@ -12,7 +12,7 @@ export type SubscriptionRequest =
   | { kind: "history"; id: string; page: number }
   | { kind: "create"; body: object }
   | {
-      kind: "createVersion" | "save" | "publish" | "assign";
+      kind: "createVersion" | "save" | "publish" | "assign" | "impact";
       id: string;
       body: object;
     };
@@ -53,6 +53,9 @@ export async function subscriptionRequest(request: SubscriptionRequest) {
     case "publish":
       path = `/versions/${request.id}/publish`;
       break;
+    case "impact":
+      path = `/organizations/${request.id}/impact`;
+      break;
     case "assign":
       path = `/organizations/${request.id}`;
       break;
@@ -71,7 +74,7 @@ export async function subscriptionRequest(request: SubscriptionRequest) {
     await response.body?.cancel();
     return { status: response.ok ? 502 : response.status, body: null };
   }
-  if ("body" in request) {
+  if ("body" in request && request.kind !== "impact") {
     await response.body?.cancel();
     return { status: response.status, body: null };
   }

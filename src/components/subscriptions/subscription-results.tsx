@@ -72,11 +72,13 @@ export function SubscriptionResults<T extends string>({
         }
       />
       {visible.length > 0 ? (
-        <ul className={styles.grid} role="list">
-          {visible.map(({ id, card }) => (
-            <li key={id}>{card}</li>
-          ))}
-        </ul>
+        <div className={styles.layout}>
+          <ul className={styles.grid} role="list">
+            {visible.map(({ id, card }) => (
+              <li key={id}>{card}</li>
+            ))}
+          </ul>
+        </div>
       ) : count > 0 ? (
         <EmptyState
           icon={icon}

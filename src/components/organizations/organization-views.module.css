@@ -1,8 +1,6 @@
 .page {
   display: grid;
-  gap: 1.5rem;
-  max-inline-size: 80rem;
-  margin-inline: auto;
+  gap: var(--space-6);
   color: var(--ui-text);
 }
 .header {

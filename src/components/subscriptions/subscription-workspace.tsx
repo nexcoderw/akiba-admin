@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button } from "@/components/shared/button";
 import { Input } from "@/components/shared/input";
+import { PageHeader } from "@/components/shared/page-header";
 import type {
   Catalog,
   History,
@@ -16,25 +17,27 @@ import styles from "./subscription-workspace.module.css";
 
 export function SubscriptionPage({
   title,
+  description,
+  actions,
   children,
   result,
 }: {
   title: string;
+  description?: string;
+  actions?: ReactNode;
   children: ReactNode;
   result?: string;
 }) {
   return (
-    <section className={styles.workspace}>
-      <header className={styles.intro}>
-        <h1>{title}</h1>
-      </header>
+    <>
+      <PageHeader title={title} description={description} actions={actions} />
       {result === "saved" && (
         <p className={styles.notice} role="status">
           Subscription changes saved.
         </p>
       )}
       {children}
-    </section>
+    </>
   );
 }
 
@@ -44,7 +47,7 @@ export function SubscriptionNotice({ children }: { children: ReactNode }) {
 
 export function SubscriptionNavigation() {
   return (
-    <nav className={styles.pagination} aria-label="Subscription settings">
+    <nav className={styles.jumps} aria-label="Subscription sections">
       <a href="#subscription-plans">Plans</a>
       <a href="#subscription-organizations">Organization subscriptions</a>
     </nav>
@@ -80,7 +83,7 @@ function Pagination({
   );
 }
 
-function PlanForm({
+export function PlanForm({
   features,
   plan,
   page,
@@ -93,7 +96,10 @@ function PlanForm({
 }) {
   const id = `${operation}-${plan?.id ?? "new"}`;
   return (
-    <SubscriptionForm className={styles.form}>
+    <SubscriptionForm
+      className={styles.form}
+      createPlan={operation === "create"}
+    >
       <input type="hidden" name="operation" value={operation} />
       <input type="hidden" name="page" value={page} />
       {plan && (
@@ -113,6 +119,7 @@ function PlanForm({
       <Input
         id={`${id}-name`}
         name="name"
+        data-autofocus={operation === "create" ? "" : undefined}
         label="Plan name"
         defaultValue={plan?.name}
         placeholder="e.g. Team"
@@ -178,16 +185,6 @@ export function PlanCatalog({
     <section className={styles.section} aria-labelledby="subscription-plans">
       <h2 id="subscription-plans">Plans</h2>
       <p>Publish a plan version before assigning it to an organization.</p>
-      {canManage && (
-        <details className={styles.card}>
-          <summary>Create a plan</summary>
-          <PlanForm
-            features={catalog.features}
-            page={page}
-            operation="create"
-          />
-        </details>
-      )}
       {catalog.versions.length === 0 && <p>No plan versions on this page.</p>}
       {catalog.versions.map((plan) => (
         <article className={styles.card} key={plan.id}>

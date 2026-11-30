@@ -2,8 +2,10 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { LoadingState } from "@/components/shared/loading-state";
+import { PageToolbar } from "@/components/shared/page-header";
 import {
   PlanCatalog,
+  PlanForm,
   SubscriptionNavigation,
   SubscriptionNotice,
   SubscriptionOrganizations,
@@ -26,6 +28,8 @@ import { readCatalog } from "@/lib/subscriptions/subscriptions.server";
 export const metadata: Metadata = { title: "Subscriptions · Akiba" };
 export const instant = false;
 
+const description = "Manage subscription plans and organization assignments.";
+
 async function Workspace({
   searchParams,
 }: {
@@ -39,7 +43,7 @@ async function Workspace({
     !session.session.permissions.includes(SUBSCRIPTIONS_READ)
   )
     return (
-      <SubscriptionPage title="Subscriptions">
+      <SubscriptionPage title="Subscriptions" description={description}>
         <SubscriptionNotice>
           Subscription management is unavailable for this session.
         </SubscriptionNotice>
@@ -56,20 +60,40 @@ async function Workspace({
       ? listOrganizations({ limit: 20, cursor, previous: [] })
       : null,
   ]);
+  const canManage = session.session.permissions.includes(SUBSCRIPTIONS_MANAGE);
+  const count = catalog?.versions.length ?? 0;
   return (
     <SubscriptionPage
       title="Subscriptions"
+      description={description}
+      actions={
+        catalog && canManage ? (
+          <PlanForm
+            features={catalog.features}
+            page={page}
+            operation="create"
+          />
+        ) : undefined
+      }
       result={typeof params.result === "string" ? params.result : undefined}
     >
-      {catalog && organizations?.kind === "success" && (
-        <SubscriptionNavigation />
+      {catalog && (
+        <PageToolbar
+          summary={
+            <p>
+              {count} {count === 1 ? "plan version" : "plan versions"} in this
+              view
+            </p>
+          }
+          tools={
+            organizations?.kind === "success" ? (
+              <SubscriptionNavigation />
+            ) : undefined
+          }
+        />
       )}
       {catalog ? (
-        <PlanCatalog
-          catalog={catalog}
-          page={page}
-          canManage={session.session.permissions.includes(SUBSCRIPTIONS_MANAGE)}
-        />
+        <PlanCatalog catalog={catalog} page={page} canManage={canManage} />
       ) : (
         <SubscriptionNotice>
           We couldn’t load the plan catalog. Refresh to try again.

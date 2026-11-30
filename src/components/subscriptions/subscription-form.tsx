@@ -2,7 +2,10 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/shared/button";
+import { Dialog } from "@/components/shared/dialog";
 import { Form } from "@/components/shared/form";
+import { Icon } from "@/components/shared/icon";
+import { useToast } from "@/components/shared/toast";
 import {
   previewSubscriptionImpact,
   saveSubscription,
@@ -68,14 +71,19 @@ function Impact({ impact }: { impact: SubscriptionImpact }) {
 export function SubscriptionForm({
   className,
   children,
+  createPlan = false,
   reviewAssignment = false,
 }: {
   className?: string;
   children: ReactNode;
+  createPlan?: boolean;
   reviewAssignment?: boolean;
 }) {
+  const toast = useToast();
   const [error, setError] = useState<string | null>(null);
   const [impact, setImpact] = useState<SubscriptionImpact | null>(null);
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
+  const [saving, setSaving] = useState(false);
   const revision = useRef(0);
 
   function clearImpact() {
@@ -95,12 +103,21 @@ export function SubscriptionForm({
     }
     if (impact?.confirmationToken)
       data.set("confirmationToken", impact.confirmationToken);
-    const result = await saveSubscription(data);
-    setError(result);
-    if (reviewAssignment) clearImpact();
+    if (createPlan) setSaving(true);
+    try {
+      const result = await saveSubscription(data);
+      setError(result);
+      if (createPlan && result === null) {
+        setTrigger(null);
+        toast.success("Plan draft created.");
+      }
+      if (reviewAssignment) clearImpact();
+    } finally {
+      if (createPlan) setSaving(false);
+    }
   }
 
-  return (
+  const form = (
     <Form
       className={className}
       onSubmitAction={submit}
@@ -121,5 +138,32 @@ export function SubscriptionForm({
         </p>
       )}
     </Form>
+  );
+  if (!createPlan) return form;
+
+  return (
+    <>
+      <Button
+        aria-haspopup="dialog"
+        icon={<Icon name="add" />}
+        onClick={(event) => {
+          setError(null);
+          setTrigger(event.currentTarget);
+        }}
+      >
+        Create plan
+      </Button>
+      {trigger && (
+        <Dialog
+          title="Create plan"
+          description="Choose the features to include in the plan draft."
+          dismissible={!saving}
+          returnFocus={trigger}
+          onClose={() => setTrigger(null)}
+        >
+          {form}
+        </Dialog>
+      )}
+    </>
   );
 }

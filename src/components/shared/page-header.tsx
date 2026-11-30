@@ -8,16 +8,31 @@ export function PageHeader({
   actions,
 }: {
   title: string;
-  description: string;
+  description?: string;
   actions?: ReactNode;
 }) {
   return (
     <header className={styles.header}>
       <div className={styles.text}>
         <h1>{title}</h1>
-        <p>{description}</p>
+        {description && <p>{description}</p>}
       </div>
       {actions ? <div className={styles.actions}>{actions}</div> : null}
     </header>
+  );
+}
+
+export function PageToolbar({
+  summary,
+  tools,
+}: {
+  summary: ReactNode;
+  tools?: ReactNode;
+}) {
+  return (
+    <div className={styles.toolbar}>
+      <div className={styles.summary}>{summary}</div>
+      {tools && <div className={styles.tools}>{tools}</div>}
+    </div>
   );
 }

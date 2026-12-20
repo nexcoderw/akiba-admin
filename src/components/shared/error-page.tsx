@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Icon, type IconName } from "./icon";
 import styles from "./error-page.module.css";
 
+type ErrorPageContent = { title: string; description: string; icon: IconName };
+
 const content = {
   403: {
     title: "Access denied",
@@ -28,10 +30,7 @@ const content = {
       "Akiba can’t connect to the service right now. Try again in a moment.",
     icon: "refresh",
   },
-} satisfies Record<
-  number,
-  { title: string; description: string; icon: IconName }
->;
+} satisfies Record<number, ErrorPageContent>;
 
 export function ErrorPage({
   status,
@@ -74,7 +73,9 @@ export function ErrorPage({
             Go to dashboard
           </Link>
         </div>
-        {requestId && <p className={styles.reference}>Request ID {requestId}</p>}
+        {requestId && (
+          <p className={styles.reference}>Request ID {requestId}</p>
+        )}
       </div>
     </Container>
   );

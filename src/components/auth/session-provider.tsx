@@ -18,8 +18,8 @@ import {
   type SessionResult,
 } from "@/lib/auth/contracts";
 import { LoadingState } from "@/components/shared/loading-state";
-import { AuthNotice } from "./auth-notice";
-import styles from "./session-provider.module.css";
+import { ErrorPage } from "@/components/shared/error-page";
+import { ErrorRetry } from "@/components/shared/error-retry";
 
 const SessionContext = createContext<PlatformSession | null>(null);
 type State = { path: string; result: SessionResult | { kind: "checking" } };
@@ -217,14 +217,13 @@ export function SessionProvider({
   }
   if (result.kind === "denied" || result.kind === "unavailable") {
     return (
-      <main className={styles.blocked}>
-        <AuthNotice
-          title={result.kind === "denied" ? "Access unavailable" : undefined}
-          message={result.problem.message}
-          requestId={result.problem.requestId}
-          onRetryAction={refresh}
-        />
-      </main>
+      <ErrorPage
+        status={result.kind === "denied" ? 403 : 503}
+        requestId={result.problem.requestId}
+        action={
+          result.kind === "unavailable" ? <ErrorRetry retry={refresh} /> : null
+        }
+      />
     );
   }
   return (

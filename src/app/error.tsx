@@ -1,0 +1,8 @@
+"use client";
+
+import { ErrorPage } from "@/components/shared/error-page";
+import { ErrorRetry } from "@/components/shared/error-retry";
+
+export default function RouteError({ retry }: { retry: () => void }) {
+  return <ErrorPage status={500} action={<ErrorRetry retry={retry} />} />;
+}

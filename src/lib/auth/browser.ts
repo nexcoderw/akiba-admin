@@ -8,6 +8,7 @@ import {
   verificationBody,
   type AuthOperation,
   type MfaMethod,
+  type PasswordChangeBody,
   type SafeProblem,
 } from "./contracts";
 import { cookieNames } from "./policy";
@@ -38,6 +39,7 @@ const paths: Record<AuthOperation, string> = {
   verify: "/api/auth/verify",
   session: "/api/auth/session",
   logout: "/api/auth/logout",
+  changePassword: "/api/auth/password/change",
   enrollmentExchange: "/api/auth/enrollment/exchange",
   enrollmentStatus: "/api/auth/enrollment/status",
   enrollmentPassword: "/api/auth/enrollment/password",
@@ -61,6 +63,10 @@ export async function authRequest(
   if (needsCsrf(operation)) {
     const csrf = csrfToken();
     if (!csrf) {
+      if (operation === "changePassword")
+        throw new AuthRequestError(
+          safeProblem(403, { code: "PLATFORM_CSRF_REJECTED" }, operation),
+        );
       throw new AuthRequestError(
         operation !== "logout"
           ? safeProblem(401, { code: "AUTH_MFA_INVALID" }, operation)
@@ -92,6 +98,10 @@ export async function authRequest(
     });
   } catch {
     if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    if (operation === "changePassword")
+      throw new AuthRequestError(
+        safeProblem(0, { code: "NETWORK_UNAVAILABLE" }, operation),
+      );
     throw new AuthRequestError({
       status: 0,
       code: "NETWORK_UNAVAILABLE",
@@ -162,12 +172,26 @@ export async function verifyMfa(method: MfaMethod, code: string) {
   return result;
 }
 
-export async function endSession() {
-  await authRequest("logout");
+function notifyOtherTabsOfSignOut() {
   const channel =
     typeof BroadcastChannel !== "undefined"
       ? new BroadcastChannel("akiba-platform-session")
       : null;
   channel?.postMessage("signed-out");
   channel?.close();
+}
+
+export async function endSession() {
+  await authRequest("logout");
+  notifyOtherTabsOfSignOut();
+}
+
+export async function changePlatformPassword(
+  body: PasswordChangeBody,
+  signal: AbortSignal,
+) {
+  const { status } = await authRequest("changePassword", body, signal);
+  if (status !== 204)
+    throw new AuthRequestError(safeProblem(502, null, "changePassword"));
+  notifyOtherTabsOfSignOut();
 }

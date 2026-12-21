@@ -49,6 +49,29 @@ export function cookieNames(secure: boolean) {
   };
 }
 
+/** The transport has already validated the upstream cookie names and attributes. */
+export function confirmsPasswordChangeSignOut(
+  cookies: readonly string[],
+  secure: boolean,
+): boolean {
+  const cleared = new Set<string>();
+  for (const cookie of cookies) {
+    const [pair, ...attributes] = cookie.split(";");
+    const name = pair.endsWith("=") ? pair.slice(0, -1) : "";
+    if (!name || cleared.has(name)) return false;
+    const maxAge = attributes
+      .map((attribute) => attribute.trim().toLowerCase())
+      .find((attribute) => attribute.startsWith("max-age="));
+    if (maxAge !== undefined && Number(maxAge.slice(8)) > 0) return false;
+    cleared.add(name);
+  }
+  const required = Object.values(cookieNames(secure));
+  return (
+    cleared.size === required.length &&
+    required.every((name) => cleared.has(name))
+  );
+}
+
 export function browserOriginAllowed(
   headers: Headers,
   expected: string,

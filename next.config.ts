@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
       { source: "/enroll/:path*", headers: privateHeaders },
       { source: "/api/auth/:path*", headers: privateHeaders },
       { source: "/organizations/:path*", headers: privateHeaders },
+      { source: "/security", headers: privateHeaders },
     ];
   },
 };

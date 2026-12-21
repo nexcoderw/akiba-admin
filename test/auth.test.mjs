@@ -8,10 +8,12 @@ import {
   parseEmailCodeDelivery,
   parseSession,
   parseVerification,
+  passwordChangeErrors,
   safeDestination,
   safeProblem,
   sessionResult,
   validLoginBody,
+  validPasswordChangeBody,
   validVerificationBody,
   verificationBody,
 } from "../src/lib/auth/contracts.ts";
@@ -19,6 +21,7 @@ import {
   approvedSetCookies,
   authConfig,
   browserOriginAllowed,
+  confirmsPasswordChangeSignOut,
   cookieNames,
   platformCookies,
 } from "../src/lib/auth/policy.ts";
@@ -49,14 +52,86 @@ test("CSRF verification requires a correctly formatted matching cookie and heade
   assert.equal(csrfMatches("é".repeat(43), "é".repeat(43)), false);
 });
 
-test("backend adapters use the actual four platform authentication endpoints", () => {
+test("backend adapters use the verified platform authentication endpoints", () => {
   assert.deepEqual(AUTH_PATHS, {
     login: "/api/v1/platform/auth/login",
     sendEmailCode: "/api/v1/platform/auth/mfa/email",
     verify: "/api/v1/platform/auth/mfa/verify",
     session: "/api/v1/platform/auth/me",
     logout: "/api/v1/platform/auth/logout",
+    changePassword: "/api/v1/platform/auth/password/change",
   });
+});
+
+test("password changes require CSRF and validate the exact API payload", () => {
+  const body = {
+    currentPassword: "  legacy  ",
+    newPassword: "  a new passphrase  ",
+    confirmPassword: "  a new passphrase  ",
+    totpCode: "012345",
+  };
+  assert.equal(needsCsrf("changePassword"), true);
+  assert.equal(validPasswordChangeBody(body), true);
+  assert.equal(body.currentPassword, "  legacy  ");
+  assert.equal(
+    validPasswordChangeBody({ ...body, platformStaffId: "x" }),
+    false,
+  );
+  assert.equal(validPasswordChangeBody({ ...body, totpCode: 123456 }), false);
+  assert.equal(validPasswordChangeBody({ ...body, totpCode: "12345" }), false);
+  assert.ok(
+    passwordChangeErrors({ ...body, confirmPassword: "different" })
+      .confirmPassword,
+  );
+  assert.ok(
+    passwordChangeErrors({
+      ...body,
+      newPassword: "short",
+      confirmPassword: "short",
+    }).newPassword,
+  );
+  assert.equal(
+    validPasswordChangeBody({
+      ...body,
+      newPassword: "café and new phrases",
+      confirmPassword: "cafe\u0301 and new phrases",
+    }),
+    true,
+  );
+});
+
+test("password change confirmation requires all four platform cookies to expire", () => {
+  const expired = Object.values(cookieNames(true)).map(
+    (name) => `${name}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT`,
+  );
+  assert.equal(confirmsPasswordChangeSignOut(expired, true), true);
+  assert.equal(confirmsPasswordChangeSignOut(expired.slice(1), true), false);
+  assert.equal(confirmsPasswordChangeSignOut(expired, false), false);
+  assert.equal(
+    confirmsPasswordChangeSignOut(
+      [expired[0].replace("=;", "=replacement;"), ...expired.slice(1)],
+      true,
+    ),
+    false,
+  );
+  assert.equal(
+    confirmsPasswordChangeSignOut(
+      [`${expired[0]}; Max-Age=3600`, ...expired.slice(1)],
+      true,
+    ),
+    false,
+  );
+  const problem = safeProblem(
+    403,
+    { code: "AUTH_REAUTHENTICATION_REQUIRED", detail: "Private detail" },
+    "changePassword",
+  );
+  assert.match(problem.message, /fresh authenticator code/);
+  assert.doesNotMatch(problem.message, /Private detail/);
+  assert.match(
+    safeProblem(503, null, "changePassword").message,
+    /couldn't confirm/,
+  );
 });
 
 test("login validation gives safe required-field errors", () => {

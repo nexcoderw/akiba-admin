@@ -44,6 +44,7 @@ export const AUTH_PATHS = {
   verify: "/api/v1/platform/auth/mfa/verify",
   session: "/api/v1/platform/auth/me",
   logout: "/api/v1/platform/auth/logout",
+  changePassword: "/api/v1/platform/auth/password/change",
 } as const;
 
 export const ENROLLMENT_PATHS = {
@@ -67,6 +68,7 @@ export function needsCsrf(operation: AuthOperation): boolean {
     operation === "verify" ||
     operation === "sendEmailCode" ||
     operation === "logout" ||
+    operation === "changePassword" ||
     (isEnrollment(operation) && operation !== "enrollmentExchange")
   );
 }
@@ -311,6 +313,75 @@ export function validLoginBody(
   );
 }
 
+export interface PasswordChangeBody {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+  totpCode: string;
+}
+
+export const PASSWORD_CHANGE_MINIMUM = 15;
+export const PASSWORD_CHANGE_MAXIMUM_INPUT = 4096;
+
+export function passwordChangeErrors({
+  currentPassword,
+  newPassword,
+  confirmPassword,
+  totpCode,
+}: PasswordChangeBody): Partial<Record<keyof PasswordChangeBody, string>> {
+  const errors: Partial<Record<keyof PasswordChangeBody, string>> = {};
+  const normalized = newPassword.normalize("NFC");
+  const length = Array.from(normalized).length;
+  if (!currentPassword) errors.currentPassword = "Enter your current password.";
+  else if (currentPassword.length > PASSWORD_CHANGE_MAXIMUM_INPUT)
+    errors.currentPassword = "Enter a shorter current password.";
+
+  if (length < PASSWORD_CHANGE_MINIMUM)
+    errors.newPassword = "Use at least 15 characters.";
+  else if (
+    newPassword.length > PASSWORD_CHANGE_MAXIMUM_INPUT ||
+    length > 1024 ||
+    new TextEncoder().encode(normalized).length > PASSWORD_CHANGE_MAXIMUM_INPUT
+  )
+    errors.newPassword = "Choose a shorter password.";
+  else if (/[\p{Cc}\p{Cs}]/u.test(newPassword))
+    errors.newPassword = "Choose a password without control characters.";
+  else if (normalized === currentPassword.normalize("NFC"))
+    errors.newPassword = "Choose a different password.";
+
+  if (!confirmPassword) errors.confirmPassword = "Confirm your new password.";
+  else if (
+    confirmPassword.length > PASSWORD_CHANGE_MAXIMUM_INPUT ||
+    confirmPassword.normalize("NFC") !== normalized
+  )
+    errors.confirmPassword = "The new passwords must match.";
+
+  if (!/^[0-9]{6}$/u.test(totpCode))
+    errors.totpCode = "Enter the six-digit authenticator code.";
+  return errors;
+}
+
+export function validPasswordChangeBody(
+  body: unknown,
+): body is PasswordChangeBody {
+  return (
+    isRecord(body) &&
+    Object.keys(body).length === 4 &&
+    typeof body.currentPassword === "string" &&
+    typeof body.newPassword === "string" &&
+    typeof body.confirmPassword === "string" &&
+    typeof body.totpCode === "string" &&
+    Object.keys(
+      passwordChangeErrors({
+        currentPassword: body.currentPassword,
+        newPassword: body.newPassword,
+        confirmPassword: body.confirmPassword,
+        totpCode: body.totpCode,
+      }),
+    ).length === 0
+  );
+}
+
 export function validVerificationBody(
   value: unknown,
 ): value is
@@ -363,6 +434,7 @@ export function safeProblem(
     "RATE_LIMITED",
     "AUTH_INVALID_CREDENTIALS",
     "AUTH_SESSION_EXPIRED",
+    "AUTH_REAUTHENTICATION_REQUIRED",
     "AUTH_MFA_REQUIRED",
     "AUTH_MFA_INVALID",
     "SERVICE_UNAVAILABLE",
@@ -433,6 +505,23 @@ export function safeProblem(
   if (code === "PASSWORD_POLICY_VIOLATION")
     message =
       "Use at least 8 characters and avoid common or compromised passwords.";
+  if (operation === "changePassword") {
+    if (code === "AUTH_REAUTHENTICATION_REQUIRED")
+      message =
+        "Check your current password and enter a fresh authenticator code.";
+    else if (code === "PASSWORD_POLICY_VIOLATION")
+      message =
+        "Choose a different, uncommon password of at least 15 characters.";
+    else if (code === "PLATFORM_CSRF_REJECTED")
+      message = "Reload this page before trying again.";
+    else if (status === 403 && code === "ACCESS_DENIED")
+      message = "Use an authenticator sign-in session to change your password.";
+    else if (status === 404)
+      message = "Password changes are unavailable on the connected service.";
+    else if (status === 0 || status >= 500)
+      message =
+        "We couldn't confirm the change. Sign out and try the new password before submitting again.";
+  }
   return { status, code, message, ...(requestId ? { requestId } : {}) };
 }
 

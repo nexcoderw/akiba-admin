@@ -53,10 +53,12 @@ const methodInstructions: Record<MfaMethod, string> = {
 export function LoginForm({
   pendingOnLoad,
   expiredSession,
+  passwordChanged,
   next,
 }: {
   pendingOnLoad: boolean;
   expiredSession: boolean;
+  passwordChanged: boolean;
   next: string;
 }) {
   const [step, setStep] = useState<Step>(
@@ -80,12 +82,22 @@ export function LoginForm({
   const toast = useToast();
   const errorToastId = useRef<number | undefined>(undefined);
   const expirationNoticeShown = useRef(false);
+  const passwordChangeNoticeShown = useRef(false);
   const [challengeExpired, setChallengeExpired] = useState(false);
   const [otp, setOtp] = useState("");
   const email = useRef<HTMLInputElement>(null);
   const password = useRef<HTMLInputElement>(null);
   const code = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (!passwordChanged || passwordChangeNoticeShown.current) return;
+    passwordChangeNoticeShown.current = true;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("passwordChanged");
+    window.history.replaceState(null, "", url);
+    toast.success("Password changed. Sign in with your new password.");
+  }, [passwordChanged, toast]);
 
   useEffect(() => {
     if (

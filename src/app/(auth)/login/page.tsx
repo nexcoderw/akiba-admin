@@ -31,6 +31,7 @@ async function Login({
     <LoginForm
       pendingOnLoad={await hasPendingChallenge()}
       expiredSession={query.expired === "1"}
+      passwordChanged={query.passwordChanged === "1"}
       next={safeDestination(query.next)}
     />
   );

@@ -11,6 +11,7 @@ import {
   parseVerification,
   safeProblem,
   validLoginBody,
+  validPasswordChangeBody,
   validVerificationBody,
   isEnrollment,
   needsCsrf,
@@ -20,7 +21,12 @@ import {
   parseEnrollmentComplete,
   type AuthOperation,
 } from "./contracts";
-import { browserOriginAllowed, cookieNames, platformCookies } from "./policy";
+import {
+  browserOriginAllowed,
+  confirmsPasswordChangeSignOut,
+  cookieNames,
+  platformCookies,
+} from "./policy";
 
 const privateHeaders = {
   "Cache-Control": "private, no-store, max-age=0",
@@ -68,19 +74,30 @@ export async function handle(
         operation !== "session",
       )
     ) {
-      return problem(403, operation, { code: "ACCESS_DENIED" });
+      return problem(403, operation, {
+        code:
+          operation === "changePassword"
+            ? "PLATFORM_ORIGIN_REJECTED"
+            : "ACCESS_DENIED",
+      });
     }
     const cookie = request.headers.get("cookie") ?? "";
     const incoming = platformCookies(cookie, config.secure);
     let upstreamCookie = cookie;
     const csrf = request.headers.get("x-platform-csrf-token");
     if (needsCsrf(operation) && !csrfMatches(incoming.csrf, csrf)) {
-      return problem(403, operation, { code: "ACCESS_DENIED" });
+      return problem(403, operation, {
+        code:
+          operation === "changePassword"
+            ? "PLATFORM_CSRF_REJECTED"
+            : "ACCESS_DENIED",
+      });
     }
     let input: unknown;
     if (
       operation === "login" ||
       operation === "verify" ||
+      operation === "changePassword" ||
       isEnrollment(operation)
     ) {
       if (
@@ -98,7 +115,9 @@ export async function handle(
           ? validEnrollmentBody(operation, input)
           : operation === "login"
             ? validLoginBody(input)
-            : validVerificationBody(input))
+            : operation === "changePassword"
+              ? validPasswordChangeBody(input)
+              : validVerificationBody(input))
       ) {
         return problem(400, operation, { code: "VALIDATION_FAILED" });
       }
@@ -131,6 +150,22 @@ export async function handle(
     );
     if (operation === "sendEmailCode" && result.cookies.length !== 0)
       return problem(502, operation);
+    if (operation === "changePassword") {
+      if (result.status >= 400)
+        return problem(result.status, operation, result.body);
+      if (
+        result.status !== 204 ||
+        !confirmsPasswordChangeSignOut(result.cookies, config.secure)
+      )
+        return problem(502, operation);
+      const response = new Response(null, {
+        status: 204,
+        headers: privateHeaders,
+      });
+      for (const cookie of result.cookies)
+        response.headers.append("Set-Cookie", cookie);
+      return response;
+    }
     let response: Response;
     if (result.status >= 400) {
       response = problem(result.status, operation, result.body);
@@ -240,4 +275,7 @@ export function session(request: Request) {
 }
 export function logout(request: Request) {
   return handle("logout", request);
+}
+export function changePassword(request: Request) {
+  return handle("changePassword", request);
 }
